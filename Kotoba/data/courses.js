@@ -1,0 +1,112 @@
+// Registro de idiomas y niveles. Para añadir un nivel o idioma, se añade aquí su contenido.
+import { UNITS_A } from './ja/units-a.js';
+import { UNITS_B } from './ja/units-b.js';
+import { UNITS_C } from './ja/units-c.js';
+import { UNITS_D } from './ja/units-d.js';
+import { UNITS_N4_A } from './ja/units-n4-a.js';
+import { UNITS_N4_B } from './ja/units-n4-b.js';
+import { UNITS_N4_C } from './ja/units-n4-c.js';
+import { UNITS_N4_D } from './ja/units-n4-d.js';
+import { UNITS_N3_A } from './ja/units-n3-a.js';
+import { UNITS_N3_B } from './ja/units-n3-b.js';
+import { UNITS_N3_C } from './ja/units-n3-c.js';
+import { UNITS_N3_D } from './ja/units-n3-d.js';
+import { UNITS_N3_E } from './ja/units-n3-e.js';
+import { UNITS_N3_F } from './ja/units-n3-f.js';
+import { UNITS_N3_G } from './ja/units-n3-g.js';
+import { UNITS_N3_H } from './ja/units-n3-h.js';
+import { UNITS_N3_I } from './ja/units-n3-i.js';
+import { UNITS_N3_J } from './ja/units-n3-j.js';
+import { UNITS_N2_A } from './ja/units-n2-a.js';
+import { UNITS_N2_B } from './ja/units-n2-b.js';
+import { UNITS_N2_C } from './ja/units-n2-c.js';
+import { UNITS_N2_D } from './ja/units-n2-d.js';
+import { UNITS_N2_E } from './ja/units-n2-e.js';
+import { UNITS_N2_F } from './ja/units-n2-f.js';
+import { UNITS_N2_G } from './ja/units-n2-g.js';
+import { UNITS_N2_H } from './ja/units-n2-h.js';
+import { UNITS_N2_I } from './ja/units-n2-i.js';
+import { UNITS_N2_J } from './ja/units-n2-j.js';
+import { UNITS_N2_K } from './ja/units-n2-k.js';
+import { UNITS_N2_L } from './ja/units-n2-l.js';
+import { UNITS_N1_A } from './ja/units-n1-a.js';
+import { UNITS_N1_B } from './ja/units-n1-b.js';
+import { UNITS_N1_C } from './ja/units-n1-c.js';
+import { UNITS_N1_D } from './ja/units-n1-d.js';
+import { UNITS_N1_E } from './ja/units-n1-e.js';
+import { UNITS_N1_F } from './ja/units-n1-f.js';
+import { UNITS_N1_G } from './ja/units-n1-g.js';
+import { UNITS_N1_H } from './ja/units-n1-h.js';
+import { UNITS_N1_I } from './ja/units-n1-i.js';
+import { UNITS_N1_J } from './ja/units-n1-j.js';
+import { UNITS_N1_K } from './ja/units-n1-k.js';
+import { UNITS_N1_L } from './ja/units-n1-l.js';
+
+export const COURSES = {
+  ja: {
+    id: 'ja', name: 'Japonés', native: '日本語', flag: '🇯🇵', exam: 'JLPT',
+    levels: [
+      { id: 'A1', exam: 'N5', title: 'Principiante', available: true, units: [...UNITS_A, ...UNITS_B, ...UNITS_C, ...UNITS_D] },
+      { id: 'A2', exam: 'N4', title: 'Elemental', available: true, units: [...UNITS_N4_A, ...UNITS_N4_B, ...UNITS_N4_C, ...UNITS_N4_D] },
+      { id: 'B1', exam: 'N3', title: 'Intermedio', available: true, units: [
+        ...UNITS_N3_A, ...UNITS_N3_B, ...UNITS_N3_C, ...UNITS_N3_D, ...UNITS_N3_E,
+        ...UNITS_N3_F, ...UNITS_N3_G, ...UNITS_N3_H, ...UNITS_N3_I, ...UNITS_N3_J,
+      ] },
+      { id: 'B2', exam: 'N2', title: 'Intermedio alto', available: true, units: [
+        ...UNITS_N2_A, ...UNITS_N2_B, ...UNITS_N2_C, ...UNITS_N2_D, ...UNITS_N2_E, ...UNITS_N2_F,
+        ...UNITS_N2_G, ...UNITS_N2_H, ...UNITS_N2_I, ...UNITS_N2_J, ...UNITS_N2_K, ...UNITS_N2_L,
+      ] },
+      { id: 'C1', exam: 'N1', title: 'Avanzado', available: true, units: [
+        ...UNITS_N1_A, ...UNITS_N1_B, ...UNITS_N1_C, ...UNITS_N1_D, ...UNITS_N1_E, ...UNITS_N1_F,
+        ...UNITS_N1_G, ...UNITS_N1_H, ...UNITS_N1_I, ...UNITS_N1_J, ...UNITS_N1_K, ...UNITS_N1_L,
+      ] },
+    ],
+  },
+  en: {
+    id: 'en', name: 'Inglés', native: 'English', flag: '🇬🇧', exam: 'Cambridge',
+    levels: [
+      { id: 'A1', exam: 'Pre-A1/A1', title: 'Principiante', available: false, units: [] },
+      { id: 'A2', exam: 'KET', title: 'Elemental', available: false, units: [] },
+      { id: 'B1', exam: 'PET', title: 'Intermedio', available: false, units: [] },
+      { id: 'B2', exam: 'FCE', title: 'Intermedio alto', available: false, units: [] },
+      { id: 'C1', exam: 'CAE', title: 'Avanzado', available: false, units: [] },
+    ],
+  },
+};
+
+// Índices para buscar rápidamente vocabulario y frases por id.
+export const INDEX = { vocab: {}, sentences: {}, units: {} };
+
+for (const [lang, course] of Object.entries(COURSES)) {
+  for (const level of course.levels) {
+    for (const u of level.units) {
+      u.lang = lang; u.level = level.id;
+      INDEX.units[`${lang}:${u.id}`] = u;
+      u.vocab.forEach((v, i) => { v.id = `${lang}:v:${u.id}:${i}`; v.unit = u.id; INDEX.vocab[v.id] = v; });
+      u.sentences.forEach((s, i) => {
+        s.id = `${lang}:s:${u.id}:${i}`; s.unit = u.id;
+        s.tokens = s.jp.split('|').map(t => t.startsWith('*') ? { t: t.slice(1), p: true } : { t, p: false });
+        s.full = s.tokens.map(x => x.t).join('');
+        INDEX.sentences[s.id] = s;
+      });
+    }
+  }
+}
+
+export function course(lang) { return COURSES[lang]; }
+export function allUnits(lang) { return COURSES[lang].levels.flatMap(l => l.units); }
+export function allVocab(lang) { return allUnits(lang).flatMap(u => u.vocab); }
+export function allSentences(lang) { return allUnits(lang).flatMap(u => u.sentences); }
+
+/** Divide una unidad en lecciones cortas (estilo app): vocabulario por bloques, gramática, diálogo y control. */
+export function lessonsOf(unit) {
+  const out = [];
+  const chunk = 7;
+  for (let i = 0; i < unit.vocab.length; i += chunk) {
+    out.push({ key: `v${i / chunk}`, type: 'vocab', title: `Vocabulario ${i / chunk + 1}`, vocab: unit.vocab.slice(i, i + chunk) });
+  }
+  unit.grammar.forEach((g, i) => out.push({ key: `g${i}`, type: 'grammar', title: g.title, grammar: g }));
+  out.push({ key: 'dlg', type: 'dialogue', title: 'Diálogo: ' + unit.dialogue.title });
+  out.push({ key: 'test', type: 'test', title: 'Control de la unidad' });
+  return out;
+}
