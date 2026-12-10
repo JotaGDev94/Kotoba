@@ -60,6 +60,16 @@ export async function askClaude({ system, messages, schema, maxTokens = 4000, ef
 
 const FURIGANA_RULE = 'Escribe el japonés con kanji de nivel N5 y pon la lectura de CADA kanji o grupo de kanji entre corchetes justo detrás, así: 学生[がくせい]、食[た]べます、日本語[にほんご]. No pongas corchetes después de kana.';
 
+// Perfil del idioma que se estudia (los prompts se adaptan a japonés o inglés).
+const PROFILES = {
+  ja: { name: 'japonés', native: 'un japonés', teacher: 'profesor nativo de japonés', level: 'A1 (JLPT N5)', rule: FURIGANA_RULE,
+    register: 'registro (です/ます frente a informal)' },
+  en: { name: 'inglés', native: 'un británico', teacher: 'profesor nativo de inglés británico', level: 'A1 (MCER, camino al A2 Key de Cambridge)',
+    rule: 'Usa inglés británico natural y actual (ortografía británica: colour, centre; vocabulario británico: flat, lift, mobile). Si una palabra es distinta en inglés americano, puedes mencionarlo en la explicación. Nada de corchetes ni transcripciones.',
+    register: 'registro (formal, neutro o coloquial) y diferencias británico/americano' },
+};
+const P = () => PROFILES[state.settings.lang] || PROFILES.ja;
+
 /** Genera ejercicios nuevos sobre una unidad del temario. */
 export async function generateExercises(unit, n = 8) {
   const vocab = unit.vocab.map(v => `${v.w} = ${v.es}`).join('\n');
@@ -84,13 +94,23 @@ export async function generateExercises(unit, n = 8) {
       },
     },
   };
-  const system = `Eres un profesor nativo de japonés que prepara ejercicios para hispanohablantes de nivel A1 (JLPT N5).
+  const p = P();
+  const system = state.settings.lang === 'en'
+    ? `Eres un ${p.teacher} que prepara ejercicios para hispanohablantes de nivel ${p.level}.
+Crea frases naturales que un británico diría de verdad en su día a día (tiendas, trabajo, amigos, transporte), no frases artificiales de libro.
+${p.rule}
+Cada ejercicio tiene exactamente 4 opciones y una sola correcta. Varía la posición de la respuesta correcta.
+El campo "japanese" contiene la frase EN INGLÉS (el nombre del campo es histórico).
+Tipos: "translate" (frase inglesa en "japanese", opciones en español), "particle" (frase inglesa con un hueco escrito ( ) en "japanese", opciones = preposiciones, artículos o auxiliares en inglés), "grammar" (frase con ( ), opciones = formas verbales o gramaticales en inglés), "situation" (describe una situación en question_es, "japanese" vacío, opciones = frases en inglés, la correcta es la más natural).
+Aprovecha los errores típicos de hispanohablantes (falsos amigos, "people is", "I have 20 years", omitir el sujeto, "the life is…").
+La explicación, en español, breve, dice por qué es correcta y si es formal o coloquial.`
+    : `Eres un profesor nativo de japonés que prepara ejercicios para hispanohablantes de nivel A1 (JLPT N5).
 Crea frases naturales que un japonés diría de verdad en su día a día (tiendas, trabajo, amigos, transporte), no frases artificiales de libro.
 ${FURIGANA_RULE}
 Cada ejercicio tiene exactamente 4 opciones y una sola correcta. Varía la posición de la respuesta correcta.
 Tipos: "translate" (frase japonesa en "japanese", opciones en español), "particle" (frase con （　） en "japanese", opciones = partículas), "grammar" (frase con （　）, opciones = formas gramaticales japonesas), "situation" (describe una situación en question_es, "japanese" vacío, opciones = frases japonesas, la correcta es la más natural).
 La explicación, en español, breve, dice por qué es correcta y si es formal o coloquial.`;
-  const user = `Unidad: ${unit.title}\nVocabulario:\n${vocab}\nGramática:\n${grammar}\n\nCrea ${n} ejercicios variados usando sobre todo este vocabulario y gramática (puedes usar palabras N5 sencillas de unidades anteriores).`;
+  const user = `Unidad: ${unit.title}\nVocabulario:\n${vocab}\nGramática:\n${grammar}\n\nCrea ${n} ejercicios variados usando sobre todo este vocabulario y gramática (puedes usar palabras sencillas de unidades anteriores).`;
   const out = await askClaude({ system, messages: [{ role: 'user', content: user }], schema, effort: 'medium', maxTokens: 8000 });
   return (out.items || []).filter(it => Array.isArray(it.options) && it.options.length >= 2 && it.answer_index >= 0 && it.answer_index < it.options.length);
 }
@@ -163,14 +183,15 @@ export async function correctWriting(prompt, text) {
     properties: {
       score: { type: 'integer', description: 'Nota de 0 a 10' },
       corrected: { type: 'string', description: 'El texto del alumno con los errores corregidos, cambiando lo mínimo' },
-      natural: { type: 'string', description: 'Cómo lo diría un japonés de forma natural' },
+      natural: { type: 'string', description: 'Cómo lo diría un nativo de forma natural' },
       comments_es: { type: 'array', items: { type: 'string' }, description: 'Cada error explicado en español' },
       translation_es: { type: 'string' },
     },
   };
-  const system = `Eres un profesor nativo de japonés, amable pero exigente, que corrige redacciones de hispanohablantes de nivel A1 (JLPT N5) como en una academia.
-${FURIGANA_RULE} (aplícalo en "corrected" y "natural").
-Corrige gramática, partículas, vocabulario, registro (です/ます frente a informal) y naturalidad. Si algo es correcto pero suena a libro de texto, dilo y da la versión natural.`;
+  const p = P();
+  const system = `Eres un ${p.teacher}, amable pero exigente, que corrige redacciones de hispanohablantes de nivel ${p.level} como en una academia.
+${p.rule} (aplícalo en "corrected" y "natural").
+Corrige gramática, ${state.settings.lang === 'en' ? 'preposiciones, artículos, orden de palabras, ortografía' : 'partículas'}, vocabulario, ${p.register} y naturalidad. Si algo es correcto pero suena a libro de texto, dilo y da la versión natural.`;
   return askClaude({ system, messages: [{ role: 'user', content: `Tema: ${prompt}\n\nTexto del alumno:\n${text}` }], schema, effort: 'medium' });
 }
 
@@ -183,10 +204,18 @@ export async function chatTurn(scenario, history) {
       reply: { type: 'string' },
       translation_es: { type: 'string' },
       correction_es: { type: 'string', description: 'Corrección del último mensaje del alumno, en español. Vacío si estaba bien.' },
-      suggestions: { type: 'array', items: { type: 'string' }, description: '2 posibles respuestas cortas que el alumno podría dar, en japonés' },
+      suggestions: { type: 'array', items: { type: 'string' }, description: `2 posibles respuestas cortas que el alumno podría dar, en ${P().name}` },
     },
   };
-  const system = `Estás haciendo un role-play para que un hispanohablante de nivel A1 (JLPT N5) practique japonés real.
+  const p = P();
+  const system = state.settings.lang === 'en'
+    ? `Estás haciendo un role-play para que un hispanohablante de nivel ${p.level} practique inglés real.
+Escenario: ${scenario.prompt}
+Habla como lo haría un británico de verdad en esa situación (cortesía típica: "Can I get…", "Cheers", "Sorry?", "Lovely"), pero con frases cortas y vocabulario sencillo.
+Responde con 1–2 frases cada vez y haz avanzar la situación. ${p.rule}
+Si el alumno escribe en español, entiéndelo y respóndele igualmente en inglés.
+En "correction_es" corrige con amabilidad el último mensaje del alumno si tiene errores o suena poco natural (en español, citando el inglés correcto).`
+    : `Estás haciendo un role-play para que un hispanohablante de nivel A1 (JLPT N5) practique japonés real.
 Escenario: ${scenario.prompt}
 Habla como lo haría un japonés de verdad en esa situación (si eres dependiente, usa el keigo típico de tienda; si eres un amigo, habla informal), pero con frases cortas y vocabulario sencillo.
 Responde con 1–2 frases cada vez y haz avanzar la situación. ${FURIGANA_RULE}
@@ -198,10 +227,22 @@ En "correction_es" corrige con amabilidad el último mensaje del alumno si tiene
 
 /** Pregunta libre al “profesor”. */
 export async function askTeacher(question) {
-  const system = `Eres un profesor de japonés para hispanohablantes. Responde en español, de forma clara y breve, con ejemplos naturales del japonés cotidiano.
-${FURIGANA_RULE} Señala si una expresión es formal, neutra o coloquial. No uses formato Markdown complejo: solo párrafos y listas con guiones.`;
+  const p = P();
+  const system = `Eres un profesor de ${p.name} para hispanohablantes. Responde en español, de forma clara y breve, con ejemplos naturales del ${p.name} cotidiano.
+${p.rule} Señala si una expresión es formal, neutra o coloquial. No uses formato Markdown complejo: solo párrafos y listas con guiones.`;
   return askClaude({ system, messages: [{ role: 'user', content: question }], effort: 'medium' });
 }
+
+export const SCENARIOS_EN = [
+  { id: 'cafe', title: 'En una cafetería de Londres', icon: '☕', prompt: 'You are a barista in a busy coffee shop in London. The student is a customer ordering a drink and something to eat (eat in or take away?).' },
+  { id: 'pub', title: 'En un pub', icon: '🍺', prompt: 'You are a friendly bartender in a pub in Manchester. The student orders drinks and asks about food. Mention that in pubs you order at the bar.' },
+  { id: 'intro', title: 'Presentarse en una fiesta', icon: '🎉', prompt: 'You are a British person of about 25 at a party. You meet the student for the first time and make small talk.' },
+  { id: 'directions', title: 'Preguntar el camino', icon: '🗺️', prompt: 'You are a person in the street near King\'s Cross station in London. The student is lost and asks how to get somewhere.' },
+  { id: 'friend', title: 'Quedar con un amigo', icon: '💬', prompt: 'You are a British friend of the student. You are texting to make plans for the weekend. Use informal English.' },
+  { id: 'hotel', title: 'Check-in en un hotel', icon: '🏨', prompt: 'You are a receptionist at a hotel in Edinburgh. The student arrives to check in.' },
+  { id: 'shop', title: 'Comprar ropa', icon: '👕', prompt: 'You are a shop assistant in a clothes shop on Oxford Street. The student wants to buy something and asks about sizes and prices.' },
+];
+export const scenarios = () => state.settings.lang === 'en' ? SCENARIOS_EN : SCENARIOS;
 
 export const SCENARIOS = [
   { id: 'konbini', title: 'En la konbini', icon: '🏪', prompt: 'Eres el dependiente de una konbini en Tokio. El alumno es un cliente que quiere comprar un bentō y una bebida.' },

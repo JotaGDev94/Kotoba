@@ -1,5 +1,5 @@
 // Service worker: guarda la app para usarla sin conexión (la IA sí necesita internet).
-const CACHE = 'kotoba-v12';
+const CACHE = 'kotoba-v14';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'css/styles.css',
   'js/app.js', 'js/util.js', 'js/store.js', 'js/srs.js', 'js/tts.js', 'js/ai.js', 'js/exercises.js',
@@ -16,6 +16,9 @@ const FILES = [
   'data/ja/kanji-n2.js', 'data/ja/kanji-strokes-n2.js', 'data/ja/exam-n2.js',
   ...'abcdefghijkl'.split('').map(x => `data/ja/units-n1-${x}.js`),
   'data/ja/kanji-n1.js', 'data/ja/kanji-strokes-n1.js', 'data/ja/exam-n1.js',
+  // Inglés
+  'js/views/english.js', 'js/views/exam-en.js',
+  'data/en/units-a1-a.js', 'data/en/units-a1-b.js', 'data/en/units-a1-c.js', 'data/en/units-a1-d.js', 'data/en/extras.js', 'data/en/exam-a1.js',
 ];
 
 self.addEventListener('install', e => {

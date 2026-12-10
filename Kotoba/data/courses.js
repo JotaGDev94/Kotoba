@@ -41,6 +41,10 @@ import { UNITS_N1_I } from './ja/units-n1-i.js';
 import { UNITS_N1_J } from './ja/units-n1-j.js';
 import { UNITS_N1_K } from './ja/units-n1-k.js';
 import { UNITS_N1_L } from './ja/units-n1-l.js';
+import { EN_A1_A } from './en/units-a1-a.js';
+import { EN_A1_B } from './en/units-a1-b.js';
+import { EN_A1_C } from './en/units-a1-c.js';
+import { EN_A1_D } from './en/units-a1-d.js';
 
 export const COURSES = {
   ja: {
@@ -65,11 +69,11 @@ export const COURSES = {
   en: {
     id: 'en', name: 'Inglés', native: 'English', flag: '🇬🇧', exam: 'Cambridge',
     levels: [
-      { id: 'A1', exam: 'Pre-A1/A1', title: 'Principiante', available: false, units: [] },
-      { id: 'A2', exam: 'KET', title: 'Elemental', available: false, units: [] },
-      { id: 'B1', exam: 'PET', title: 'Intermedio', available: false, units: [] },
-      { id: 'B2', exam: 'FCE', title: 'Intermedio alto', available: false, units: [] },
-      { id: 'C1', exam: 'CAE', title: 'Avanzado', available: false, units: [] },
+      { id: 'A1', exam: 'A1', title: 'Principiante', available: true, units: [...EN_A1_A, ...EN_A1_B, ...EN_A1_C, ...EN_A1_D] },
+      { id: 'A2', exam: 'A2 Key', title: 'Elemental', available: false, units: [] },
+      { id: 'B1', exam: 'B1 Preliminary', title: 'Intermedio', available: false, units: [] },
+      { id: 'B2', exam: 'B2 First', title: 'Intermedio alto', available: false, units: [] },
+      { id: 'C1', exam: 'C1 Advanced', title: 'Avanzado', available: false, units: [] },
     ],
   },
 };
@@ -77,16 +81,26 @@ export const COURSES = {
 // Índices para buscar rápidamente vocabulario y frases por id.
 export const INDEX = { vocab: {}, sentences: {}, units: {} };
 
+// Idiomas que separan las palabras con espacios (al unir piezas de una frase).
+export const SPACED = { en: true };
+export const joinTokens = (lang, parts) => SPACED[lang] ? parts.join(' ') : parts.join('');
+
 for (const [lang, course] of Object.entries(COURSES)) {
   for (const level of course.levels) {
     for (const u of level.units) {
       u.lang = lang; u.level = level.id;
+      // En inglés los textos van en el campo `en`; el motor usa `jp` como “texto en el idioma estudiado”.
+      if (lang !== 'ja') {
+        u.jp ??= u[lang] || '';
+        u.grammar.forEach(g => g.examples.forEach(ex => { ex.jp ??= ex[lang]; }));
+        u.sentences.forEach(s => { s.jp ??= s[lang]; });
+      }
       INDEX.units[`${lang}:${u.id}`] = u;
       u.vocab.forEach((v, i) => { v.id = `${lang}:v:${u.id}:${i}`; v.unit = u.id; INDEX.vocab[v.id] = v; });
       u.sentences.forEach((s, i) => {
         s.id = `${lang}:s:${u.id}:${i}`; s.unit = u.id;
         s.tokens = s.jp.split('|').map(t => t.startsWith('*') ? { t: t.slice(1), p: true } : { t, p: false });
-        s.full = s.tokens.map(x => x.t).join('');
+        s.full = joinTokens(lang, s.tokens.map(x => x.t));
         INDEX.sentences[s.id] = s;
       });
     }

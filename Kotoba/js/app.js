@@ -1,7 +1,7 @@
 // Punto de entrada: enrutado por hash, barra superior y eventos globales.
 import { state, onChange, today, currentStreak } from './store.js';
 import { stats } from './srs.js';
-import { speak, speakSequence } from './tts.js';
+import { speak, speakDialogue } from './tts.js';
 import { applyTheme } from './theme.js';
 import { setupReminders } from './reminders.js';
 import { renderHome } from './views/home.js';
@@ -14,6 +14,9 @@ import { renderDictionary } from './views/dictionary.js';
 import { renderKanjiHome, renderKanjiDetail, renderKanjiPractice } from './views/kanji.js';
 import { renderKanjiExam } from './views/kanji-exam.js';
 import { renderSpeakHome } from './views/speak.js';
+import { renderEnglishSection } from './views/english.js';
+import { renderEnExam } from './views/exam-en.js';
+import { course } from '../data/courses.js';
 
 const routes = [
   [/^\/?$/, renderHome, 'home'],
@@ -42,6 +45,8 @@ const routes = [
   [/^\/kanji\/practica\/(\w+)$/, renderKanjiPractice, 'curso'],
   [/^\/kanji\/(.)$/u, renderKanjiDetail, 'curso'],
   [/^\/hablar$/, renderSpeakHome, 'home'],
+  [/^\/examen-en\/(\w+)$/, renderEnExam, 'examenes'],
+  [/^\/ingles\/(\w+)(?:\/([\w-]+))?$/, renderEnglishSection, 'curso'],
 ];
 
 function router() {
@@ -53,8 +58,10 @@ function router() {
     if (m) {
       document.querySelectorAll('.tabbar a').forEach(a => a.classList.toggle('active', a.dataset.tab === tab));
       // Un idioma sin contenido todavía: se muestra un aviso en vez de pantallas vacías.
-      if (state.settings.lang !== 'ja' && !['ajustes'].includes(tab)) {
-        document.getElementById('app').innerHTML = `<h1>🇬🇧 Inglés</h1><div class="card">El curso de inglés está en preparación. La estructura (niveles A1–C1, exámenes tipo Cambridge) ya está prevista en la app.</div><a class="btn" href="#/ajustes">Cambiar idioma en Ajustes</a>`;
+      const c = course(state.settings.lang);
+      document.body.dataset.lang = state.settings.lang;
+      if (!c.levels.some(l => l.available) && !['ajustes'].includes(tab)) {
+        document.getElementById('app').innerHTML = `<h1>${c.flag} ${c.name}</h1><div class="card">Este curso está en preparación.</div><a class="btn" href="#/ajustes">Cambiar idioma en Ajustes</a>`;
       } else {
         fn(...m.slice(1));
       }
@@ -78,8 +85,8 @@ document.addEventListener('click', e => {
   if (say) { e.preventDefault(); speak(say.dataset.say, say.dataset.rate ? { rate: +say.dataset.rate } : {}); return; }
   const dlg = e.target.closest('[data-play-dialogue]');
   if (dlg) {
-    const lines = [...dlg.parentElement.parentElement.querySelectorAll('.dialogue [data-say]')].map(b => b.dataset.say);
-    speakSequence(lines);
+    const lines = [...dlg.parentElement.parentElement.querySelectorAll('.dialogue .line')].map(l => [l.querySelector('.who')?.textContent || '', l.querySelector('[data-say]').dataset.say]);
+    speakDialogue(lines);
   }
 });
 

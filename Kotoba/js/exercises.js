@@ -1,13 +1,56 @@
 // Generadores de ejercicios y su interfaz. Cada ejercicio es un objeto con:
 //   { kind, cardId?, graded, render(el, done) }   → done({ correct, answer })
-import { ruby, rubyHtml, plain, reading, esc, shuffle, sample, pick, normJa, normEs, toHiragana, attachKanaInput, uniqBy } from './util.js';
-import { allVocab, allSentences, INDEX } from '../data/courses.js';
+import { ruby, rubyHtml, plain, reading, esc, shuffle, sample, pick, normJa, normEn, normEs, toHiragana, attachKanaInput, uniqBy } from './util.js';
+import { allVocab, allSentences, INDEX, SPACED, joinTokens } from '../data/courses.js';
+
+const langOf = x => (x.id || '').split(':')[0] || state.settings.lang;
+/** ¿El elemento es de un idioma con palabras separadas por espacios (inglés)? */
+const isSpaced = x => !!SPACED[langOf(x)];
 import { speak } from './tts.js';
 import { state } from './store.js';
 import { canListen, roughTokens, PASS } from './speech.js';
 import { mountSpeakPanel } from './speak-ui.js';
 
 const PARTICLES = ['は', 'が', 'を', 'に', 'で', 'へ', 'と', 'の', 'も', 'か', 'から', 'まで', 'より', 'ね', 'よ'];
+
+// Inglés: las palabras marcadas con * son “palabras gramaticales” (preposiciones, artículos, auxiliares…).
+// Las opciones falsas salen del mismo grupo para que la pregunta tenga sentido.
+// Los grupos de verbos auxiliares están pensados para que solo una opción concuerde con el sujeto
+// y el tiempo (nada de “are/were” juntos, que serían correctas las dos).
+const EN_GROUPS = [
+  ['in', 'on', 'at', 'to', 'from', 'for', 'with', 'of', 'by', 'about', 'into', 'under', 'near', 'behind', 'between', 'opposite'],
+  ['a', 'an', 'the', 'some'],
+  ['any', 'some', 'much', 'many', 'a lot of', 'a'],
+  ['am', 'is', 'are', 'be'],
+  ['was', 'were', 'be', 'been'],
+  ["isn't", "aren't", "don't", "doesn't"],
+  ["wasn't", "weren't", "didn't", "hasn't"],
+  ['do', 'does', 'is', 'are'],
+  ['did', 'was', 'were', 'has'],
+  ["don't", "doesn't", "isn't", "aren't"],
+  ["didn't", "wasn't", "weren't", "hasn't"],
+  ['have', 'has', 'is', 'are'],
+  ["haven't", "hasn't", "isn't", "aren't"],
+  ['can', 'is', 'are', 'am'],
+  ["can't", "isn't", "aren't", 'not'],
+  ['will', 'is', 'are', 'am'],
+  ["won't", "isn't", "aren't", 'not'],
+  ['should', 'is', 'are', 'am'],
+  ['would', 'is', 'are', 'do'],
+  ['this', 'that', 'these', 'those', 'it', 'there', 'they', 'them'],
+  ['my', 'your', 'his', 'her', 'its', 'our', 'their'],
+  ['me', 'you', 'him', 'her', 'us', 'them', 'it'],
+  ['and', 'but', 'or', 'because', 'so', 'when', 'then'],
+  ['what', 'where', 'when', 'who', 'why', 'how', 'which', 'whose', 'how much', 'how many', 'how old'],
+];
+export function enFunctionWrongs(correct, lang) {
+  const low = correct.toLowerCase();
+  const cap = correct[0] !== low[0] ? w => w[0].toUpperCase() + w.slice(1) : w => w;
+  const group = EN_GROUPS.find(g => g[0] === low) || EN_GROUPS.find(g => g.includes(low));
+  let pool = group ? group.filter(w => w !== low) : [];
+  if (pool.length < 3) pool = [...pool, ...uniqBy(allSentences(lang).flatMap(s => s.tokens.filter(t => t.p).map(t => t.t.toLowerCase())), x => x).filter(w => w !== low)];
+  return sample(uniqBy(pool, x => x), 3).map(cap);
+}
 
 export const sayBtn = (text, label = '🔊') => `<button class="icon-btn" type="button" data-say="${esc(text)}" aria-label="Escuchar">${label}</button>`;
 
@@ -36,6 +79,23 @@ export function readingVariants(r) {
   });
   out.delete(r);
   return shuffle([...out]);
+}
+
+/** Formas “trampa” en inglés para ejercicios de transformación (went → goed, wented, goes…). */
+export function enVariants(phrase) {
+  const words = phrase.trim().split(/\s+/);
+  const i = words.length - 1;
+  const w = words[i].replace(/[.!?]$/, '');
+  const end = words[i].slice(w.length);
+  const forms = new Set();
+  const base = w.replace(/(ied)$/, 'y').replace(/(ed|ing|es|s)$/, '');
+  [base, base + 's', base + 'ed', base + 'ing', w + 'ed', w + 's', w.replace(/e$/, '') + 'ing']
+    .forEach(f => f && f !== w && forms.add(f));
+  if (words.length > 1) {   // auxiliares cambiados: is ↔ are, do ↔ does…
+    const SW = { is: 'are', are: 'is', am: 'is', do: 'does', does: 'do', "don't": "doesn't", "doesn't": "don't", was: 'were', were: 'was', have: 'has', has: 'have' };
+    words.forEach((x, k) => { if (SW[x.toLowerCase()]) { const a = [...words]; a[k] = SW[x.toLowerCase()]; forms.add(a.join(' ')); } });
+  }
+  return shuffle([...forms].map(f => f.includes(' ') ? f : [...words.slice(0, i), f + end].join(' ')).filter(f => f !== phrase));
 }
 
 // ---------- Interfaz común ----------
@@ -70,7 +130,9 @@ export function vocabIntro(v) {
         <div class="prompt">Palabra nueva</div>
         <div class="card soft" style="text-align:center">
           <div class="jp-big">${ruby(v.w)}</div>
+          ${v.ipa ? `<div class="muted ipa">${esc(v.ipa)}</div>` : ''}
           <div style="font-size:1.2rem;font-weight:700">${esc(v.es)}</div>
+          ${v.us ? `<p class="small muted">🇺🇸 En EE. UU.: <b>${esc(v.us)}</b></p>` : ''}
           ${v.note ? `<p class="small muted">${esc(v.note)}</p>` : ''}
           <div style="margin-top:10px">${sayBtn(v.w)}</div>
         </div>`;
@@ -104,7 +166,35 @@ export function vocabListen(v) {
   };
 }
 
+/** Formas aceptadas de una palabra inglesa: la británica, la americana (`us`) y variantes con «/». */
+function enForms(v) {
+  const strip = s => normEn(s).replace(/^(to|a|an|the) /, '');
+  return new Set([v.w, ...(v.us ? [v.us] : []), ...v.w.split('/')].flatMap(x => [normEn(x), strip(x)]));
+}
+function vocabTypeEn(v) {
+  return {
+    kind: 'vocab-type', cardId: v.id, graded: true, answer: `${esc(v.w)}${v.ipa ? ` <span class="small muted">${esc(v.ipa)}</span>` : ''} = ${esc(v.es)}`, say: v.w,
+    render(el, done) {
+      el.innerHTML = `
+        <div class="prompt">Escribe en inglés</div>
+        <div class="jp-big" style="font-family:inherit;font-size:1.5rem">${esc(v.es)}</div>
+        <form class="row"><input class="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="English…"><button class="btn primary">Comprobar</button></form>`;
+      const input = el.querySelector('input');
+      input.focus();
+      el.querySelector('form').addEventListener('submit', e => {
+        e.preventDefault();
+        const ans = normEn(input.value);
+        const ok = enForms(v).has(ans) || enForms(v).has(ans.replace(/^(to|a|an|the) /, ''));
+        input.disabled = true;
+        el.querySelector('button').disabled = true;
+        done({ correct: ok, explain: ok && v.us && ans === normEn(v.us) ? `Correcto en inglés americano; en británico se dice «${v.w}».` : undefined });
+      });
+    },
+  };
+}
+
 export function vocabType(v) {
+  if (isSpaced(v)) return vocabTypeEn(v);
   const target = reading(v.w);
   return {
     kind: 'vocab-type', cardId: v.id, graded: true, answer: `${ruby(v.w)} (${esc(target)}) = ${esc(v.es)}`, say: v.w,
@@ -131,7 +221,7 @@ export function vocabType(v) {
 /** Escoge un tipo de ejercicio para repasar una palabra (variado). */
 export function vocabExercise(v, forceKind) {
   const kinds = ['jp2es', 'es2jp', 'listen'];
-  if (reading(v.w).length <= 7 && v.t !== 'exp') kinds.push('type');
+  if (isSpaced(v) ? v.w.length <= 18 && v.t !== 'exp' : reading(v.w).length <= 7 && v.t !== 'exp') kinds.push('type');
   const k = forceKind || pick(kinds);
   return { jp2es: vocabJp2Es, es2jp: vocabEs2Jp, listen: vocabListen, type: vocabType }[k](v);
 }
@@ -161,9 +251,10 @@ export function sentenceOrder(s) {
       }));
       el.querySelector('.clear').addEventListener('click', () => { chosen.length = 0; line.innerHTML = ''; el.querySelectorAll('.bank .tile').forEach(b => b.classList.remove('used')); refresh(); });
       el.querySelector('.check').addEventListener('click', () => {
-        const ans = chosen.map(k => tiles[k].t).join('');
+        const lang = langOf(s);
+        const ans = joinTokens(lang, chosen.map(k => tiles[k].t));
         el.querySelectorAll('button').forEach(b => b.disabled = true);
-        done({ correct: normJa(ans) === normJa(s.full) });
+        done({ correct: SPACED[lang] ? normEn(ans) === normEn(s.full) : normJa(ans) === normJa(s.full) });
       });
     },
   };
@@ -174,12 +265,14 @@ export function sentenceParticle(s) {
   if (!idxs.length) return sentenceOrder(s);
   const bi = pick(idxs);
   const correct = s.tokens[bi].t;
-  const wrongs = sample(PARTICLES.filter(p => p !== correct), 3);
+  const en = isSpaced(s);
+  const wrongs = en ? enFunctionWrongs(correct, langOf(s)) : sample(PARTICLES.filter(p => p !== correct), 3);
   const { options, correctIndex } = mc(correct, wrongs);
-  const shown = s.tokens.map((t, i) => i === bi ? '<span class="badge" style="font-size:1.1rem">（　）</span>' : ruby(t.t)).join('');
+  const gap = en ? '<span class="badge" style="font-size:1.1rem">____</span>' : '<span class="badge" style="font-size:1.1rem">（　）</span>';
+  const shown = joinTokens(langOf(s), s.tokens.map((t, i) => i === bi ? gap : ruby(t.t)));
   return {
     kind: 'sent-particle', cardId: s.id, graded: true, answer: `${ruby(s.full)}<br><span class="small">${esc(s.es)}</span>`, say: s.full,
-    render: mcRender({ prompt: 'Elige la partícula correcta', main: `<div class="jp-big" style="font-size:1.6rem">${shown}</div><p class="muted">${esc(s.es)}</p>`, options, correctIndex, jpOptions: true }),
+    render: mcRender({ prompt: en ? 'Elige la palabra que falta' : 'Elige la partícula correcta', main: `<div class="jp-big" style="font-size:1.6rem">${shown}</div><p class="muted">${esc(s.es)}</p>`, options, correctIndex, jpOptions: !en }),
   };
 }
 
@@ -262,7 +355,7 @@ export function exampleExercise(ex, siblings) {
   if (ex.jp.includes('→')) {
     const [from, to] = ex.jp.split('→').map(x => x.trim());
     const wrong = siblings.filter(x => x.jp.includes('→') && x !== ex).map(x => x.jp.split('→')[1].trim());
-    const fake = readingVariants(reading(to)).slice(0, 2);
+    const fake = SPACED[state.settings.lang] ? enVariants(to).slice(0, 3) : readingVariants(reading(to)).slice(0, 2);
     const { options, correctIndex } = mc(to, uniqBy([...wrong, ...fake], x => reading(x)).filter(x => reading(x) !== reading(to)).slice(0, 3), x => ruby(x));
     return { kind: 'conj', graded: true, answer: `${ruby(from)} → ${ruby(to)}`, say: to,
       render: mcRender({ prompt: `Conjuga: ${esc(ex.es)}`, main: `<div class="jp-big">${ruby(from)} → ？</div>`, options, correctIndex, jpOptions: true }) };
@@ -340,9 +433,14 @@ export function kanaExercise(kana, all, script) {
   return Math.random() < 0.5 ? kanaRead(kana, all, script) : kanaPick(kana, all, script);
 }
 
+// Tarjetas de secciones extra (p. ej. inglés: en:x:…). Se registran desde su vista para evitar importaciones circulares.
+const EXTRA_LOOKUPS = {};
+export function registerCardLookup(type, fn) { EXTRA_LOOKUPS[type] = fn; }
+
 /** Crea el ejercicio adecuado para una tarjeta del SRS. */
 export function exerciseForCard(card, kanaLookup, kanjiLookup) {
   const [lang, type] = card.id.split(':');
+  if (EXTRA_LOOKUPS[type]) return EXTRA_LOOKUPS[type](card.id);
   if (type === 'v') { const v = INDEX.vocab[card.id]; return v && vocabExercise(v); }
   if (type === 's') { const s = INDEX.sentences[card.id]; return s && sentenceExercise(s); }
   if (type === 'k' && kanaLookup) return kanaLookup(card.id);
