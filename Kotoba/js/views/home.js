@@ -17,7 +17,8 @@ export function renderHome() {
   const nl = nextLesson(lang);
   const hira = kanaProgress('hiragana');
   const hour = new Date().getHours();
-  const hello = hour < 12 ? 'おはよう' : hour < 19 ? 'こんにちは' : 'こんばんは';
+  const hello = lang === 'en' ? (hour < 12 ? 'Good morning' : hour < 19 ? 'Good afternoon' : 'Good evening')
+    : hour < 12 ? 'おはよう' : hour < 19 ? 'こんにちは' : 'こんばんは';
   const last7 = [...Array(7)].map((_, i) => { const dt = new Date(); dt.setDate(dt.getDate() - (6 - i)); const k = todayKey(dt); return { k, xp: state.days[k]?.xp || 0, label: dt.toLocaleDateString('es-ES', { weekday: 'narrow' }) }; });
   const maxXp = Math.max(goal, ...last7.map(x => x.xp));
 
@@ -31,6 +32,7 @@ export function renderHome() {
         <div class="progress" style="margin-top:8px"><div style="width:${pct}%"></div></div>
         <div class="small muted" style="margin-top:6px">${pct >= 100 ? '✅ ¡Objetivo cumplido! Puedes seguir todo lo que quieras.' : 'Sin límites: es solo una referencia.'}</div></div>
     </div>
+    ${lang === 'en' && !hasVoice('en') ? `<div class="card soft small">🔇 Tu dispositivo no tiene voz en inglés instalada. En Windows: Configuración → Hora e idioma → Voz → Agregar voces → English (United Kingdom).</div>` : ''}
     ${lang === 'ja' && hira.learned < hira.total ? `
       <a class="card unit" href="#/kana/hiragana"><div class="num">あ</div><div style="flex:1"><div class="title">Aprende hiragana</div><div class="small muted">Recomendado antes de empezar las unidades · ${hira.learned}/${hira.total}</div></div><span class="btn small primary">Practicar</span></a>` : ''}
     ${nl ? `

@@ -1,10 +1,11 @@
 // Reconocimiento de voz (Web Speech API) y comparación con la frase objetivo.
 // Funciona en Chrome/Edge (necesita internet y permiso de micrófono). No puntúa el acento:
 // solo dice si el reconocedor ha entendido lo que tenías que decir.
-import { plain, reading, toHiragana } from './util.js';
+import { plain, reading, toHiragana, normEn } from './util.js';
+import { state } from './store.js';
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const LANG_CODES = { ja: 'ja-JP', en: 'en-US' };
+const LANG_CODES = { ja: 'ja-JP', en: 'en-GB' };
 
 export const canListen = () => !!SR;
 
@@ -17,7 +18,7 @@ window.addEventListener('hashchange', stopListening);
  * Escucha una frase. Resuelve con { alts: [texto, …], error? }.
  * onInterim(texto) recibe lo que se va reconociendo en directo.
  */
-export function listen({ lang = 'ja', onInterim, maxMs = 12000 } = {}) {
+export function listen({ lang = state.settings.lang, onInterim, maxMs = 12000 } = {}) {
   stopListening();
   return new Promise(resolve => {
     if (!SR) return resolve({ alts: [], error: 'unsupported' });
@@ -95,7 +96,8 @@ function scoreOne(ps, heard) {
  * Compara lo oído con la frase. tokens: piezas con notación de furigana ("学生[がくせい]").
  * Devuelve { score 0..1, marks: [bool por pieza], pieces, heard } con la mejor alternativa.
  */
-export function compareSpeech(tokens, alts) {
+export function compareSpeech(tokens, alts, lang = state.settings.lang) {
+  if (lang === 'en') return compareEn(tokens, alts);
   const ps = pieces(tokens);
   let best = { score: 0, marks: ps.map(() => false), heard: alts[0] || '' };
   for (const a of alts) {
@@ -107,8 +109,49 @@ export function compareSpeech(tokens, alts) {
   return { ...best, pieces: ps };
 }
 
+// ---------- Inglés: comparación por palabras ----------
+const CONTRACTIONS = {
+  "i'm": 'i am', "you're": 'you are', "we're": 'we are', "they're": 'they are', "he's": 'he is', "she's": 'she is', "it's": 'it is',
+  "that's": 'that is', "what's": 'what is', "where's": 'where is', "there's": 'there is', "who's": 'who is', "how's": 'how is',
+  "isn't": 'is not', "aren't": 'are not', "wasn't": 'was not', "weren't": 'were not', "don't": 'do not', "doesn't": 'does not',
+  "didn't": 'did not', "can't": 'can not', cannot: 'can not', "won't": 'will not', "haven't": 'have not', "hasn't": 'has not',
+  "i've": 'i have', "you've": 'you have', "we've": 'we have', "they've": 'they have', "i'll": 'i will', "you'll": 'you will',
+  "we'll": 'we will', "it'll": 'it will', "i'd": 'i would', "you'd": 'you would', "let's": 'let us', "shouldn't": 'should not', "couldn't": 'could not',
+  ok: 'okay', mr: 'mister', mrs: 'missus', ms: 'miss',
+};
+const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+const numWords = n => n < 20 ? NUM[n] : n < 100 ? TENS[Math.floor(n / 10)] + (n % 10 ? ' ' + NUM[n % 10] : '') : String(n);
+/** "I'm 25." → ['i','am','twenty','five'] (para comparar sin importar contracciones, números o mayúsculas). */
+export function enWords(s) {
+  return normEn(String(s).replace(/(\d+):(\d\d)/g, (_, h, m) => `${h} ${m === '00' ? "o'clock" : m}`).replace(/-/g, ' '))
+    .split(' ').filter(Boolean)
+    .flatMap(w => (CONTRACTIONS[w] || (/^\d+$/.test(w) ? numWords(+w) : w.replace(/'s$/, ' s').replace(/s'$/, 's'))).split(' '));
+}
+function compareEn(tokens, alts) {
+  const ps = tokens.map((t, i) => ({ i, t, words: enWords(t) })).filter(p => p.words.length);
+  ps.forEach(p => { p.len = p.words.length; p.forms = [p.words.join(' ')]; });
+  let best = { score: 0, marks: ps.map(() => false), heard: alts[0] || '' };
+  for (const a of alts) {
+    const heard = enWords(a);
+    let pos = 0;
+    const marks = ps.map(p => {
+      // Busca la palabra (o palabras) de la pieza en orden, permitiendo hasta 2 palabras de “ruido” delante.
+      for (let k = pos; k <= Math.min(pos + 2, heard.length - p.len); k++) {
+        if (p.words.every((w, j) => heard[k + j] === w)) { pos = k + p.len; return true; }
+      }
+      return false;
+    });
+    const total = ps.reduce((s, p) => s + p.len, 0) || 1;
+    const score = ps.reduce((s, p, k) => s + (marks[k] ? p.len : 0), 0) / total;
+    if (score > best.score) best = { score, marks, heard: a };
+  }
+  return { ...best, pieces: ps };
+}
+
 /** Trocea una frase sin tokens (ejemplos, diálogos) en piezas: bloques de kanji+okurigana y kana. */
 export function roughTokens(text) {
+  if (/^[\x00-\x7F’‘“”£€…–—]*$/.test(String(text))) return String(text).split(/\s+/).filter(Boolean);   // inglés: por palabras
   return String(text).match(/[㐀-䶿一-鿿々〆ヶ]+(\[[^\]]+\])?|[ァ-ヺー]+|[ぁ-ゖ]{1,3}|[^\s]/g) || [];
 }
 

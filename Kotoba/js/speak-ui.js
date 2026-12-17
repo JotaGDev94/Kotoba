@@ -2,6 +2,7 @@
 // en verde/rojo qué partes se han reconocido. Lo usan la práctica de hablar y las lecciones.
 import { ruby, esc } from './util.js';
 import { speak } from './tts.js';
+import { state } from './store.js';
 import { listen, stopListening, compareSpeech, verdict, ERROR_MSG, canListen } from './speech.js';
 
 // ---------- Grabación de la propia voz (para compararla con el modelo) ----------
@@ -47,7 +48,7 @@ window.addEventListener('hashchange', stopPlayback);
 export function mountSpeakPanel(el, o) {
   let attempt = 0, busy = false, alive = true;
   el.innerHTML = `
-    <div class="sp-target jp ${o.hideText ? 'sp-hidden' : ''}">${o.tokens.map((t, i) => `<span class="sp-tok" data-i="${i}">${ruby(t)}</span>`).join('')}</div>
+    <div class="sp-target jp ${o.hideText ? 'sp-hidden' : ''}">${o.tokens.map((t, i) => `<span class="sp-tok" data-i="${i}">${ruby(t)}</span>`).join(state.settings.lang === 'ja' ? '' : ' ')}</div>
     ${o.hideText ? '<button class="btn small" type="button" data-reveal>👁️ Ver texto</button>' : ''}
     ${o.es ? `<p class="muted" style="margin:6px 0 0">${esc(o.es)}</p>` : ''}
     <div class="row sp-controls">

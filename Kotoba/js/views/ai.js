@@ -1,6 +1,6 @@
 // Funciones con IA: ejercicios nuevos, conversación (role-play), corrección de redacciones y preguntas al profesor.
 import { state, addXp } from '../store.js';
-import { aiReady, generateExercises, chatTurn, correctWriting, askTeacher, SCENARIOS } from '../ai.js';
+import { aiReady, generateExercises, chatTurn, correctWriting, askTeacher, scenarios } from '../ai.js';
 import { runSession } from '../runner.js';
 import { INDEX, allUnits } from '../../data/courses.js';
 import { ruby, esc, shuffle, attachKanaInput } from '../util.js';
@@ -9,6 +9,15 @@ import { sayBtn } from '../exercises.js';
 
 const app = () => document.getElementById('app');
 
+const WRITING_PROMPTS_EN = [
+  'Introduce yourself: name, country, job and a hobby.',
+  'Describe a normal day: what time you get up, what you do…',
+  'What did you do last weekend? How was it?',
+  'Describe your flat or your bedroom: what is there and where.',
+  'Write a message to a British friend to meet this Saturday.',
+  'Write a short email to a hotel in London to book a room.',
+];
+const writingPrompts = () => state.settings.lang === 'en' ? WRITING_PROMPTS_EN : WRITING_PROMPTS;
 const WRITING_PROMPTS = [
   'Preséntate: nombre, país, a qué te dedicas y una afición (自己紹介).',
   'Describe tu rutina de un día normal: a qué hora te levantas, qué haces…',
@@ -33,11 +42,11 @@ export function renderAiHome() {
     <p class="muted">Practica con un “profesor nativo” que conversa contigo, corrige lo que escribes y crea ejercicios nuevos cada vez.</p>
     ${aiReady() ? '' : needKey()}
     <h2>💬 Conversación (role-play)</h2>
-    <div class="grid grid-2">${SCENARIOS.map(s => `<a class="card unit" href="#/ia/chat/${s.id}"><div class="num">${s.icon}</div><div class="title">${esc(s.title)}</div></a>`).join('')}</div>
+    <div class="grid grid-2">${scenarios().map(s => `<a class="card unit" href="#/ia/chat/${s.id}"><div class="num">${s.icon}</div><div class="title">${esc(s.title)}</div></a>`).join('')}</div>
     <h2>✍️ Redacción corregida</h2>
     <a class="card unit" href="#/ia/redaccion"><div class="num">✍️</div><div><div class="title">Escribe un texto corto</div><div class="small muted">Te corrige como en una academia: errores, nota y versión natural.</div></div></a>
     <h2>🧑‍🏫 Pregunta al profesor</h2>
-    <a class="card unit" href="#/ia/pregunta"><div class="num">❓</div><div><div class="title">Resuelve tus dudas</div><div class="small muted">“¿Diferencia entre は y が?”, “¿Cómo digo ‘me da igual’?”…</div></div></a>
+    <a class="card unit" href="#/ia/pregunta"><div class="num">❓</div><div><div class="title">Resuelve tus dudas</div><div class="small muted">${state.settings.lang === 'en' ? '“¿Diferencia entre make y do?”, “¿Cómo digo ‘me da igual’?”…' : '“¿Diferencia entre は y が?”, “¿Cómo digo ‘me da igual’?”…'}</div></div></a>
     <h2>🎯 Ejercicios nuevos por unidad</h2>
     <div class="grid grid-2">${units.map(u => `<a class="card unit" href="#/ia/practica/${u.id}"><div class="num">${u.icon}</div><div class="title small">${esc(u.title)}</div></a>`).join('')}</div>`;
 }
@@ -64,7 +73,7 @@ export async function renderAiPractice(unitId) {
     return {
       kind: 'ai', graded: true,
       answer: `${jpOpts ? ruby(it.options[it.answer_index]) : esc(it.options[it.answer_index])}<div class="small" style="margin-top:6px">${esc(it.explanation_es)}</div>`,
-      say: it.japanese ? it.japanese.replace(/（\s*）/g, jpOpts ? it.options[it.answer_index] : '') : (jpOpts ? it.options[it.answer_index] : ''),
+      say: it.japanese ? it.japanese.replace(/[（(][\s_　]*[）)]/g, jpOpts ? it.options[it.answer_index] : '') : (jpOpts ? it.options[it.answer_index] : ''),
       render(el, done) {
         el.innerHTML = `<div class="prompt">${esc(it.question_es)}</div>
           ${it.japanese ? `<div class="jp-big" style="font-size:1.5rem">${ruby(it.japanese)}</div>` : ''}
@@ -92,24 +101,26 @@ export async function renderAiPractice(unitId) {
 
 // ---------- Conversación ----------
 export function renderChat(scenarioId) {
-  const sc = SCENARIOS.find(s => s.id === scenarioId);
+  const sc = scenarios().find(s => s.id === scenarioId);
   if (!aiReady()) { app().innerHTML = needKey(); return; }
+  if (!sc) { location.hash = '#/ia'; return; }
+  const ja = state.settings.lang === 'ja';
   const history = [];
   const el = app();
   el.innerHTML = `
     <a href="#/ia" class="small">← IA</a>
     <h1>${sc.icon} ${esc(sc.title)}</h1>
-    <p class="small muted">Escribe en japonés (puedes teclear en romaji y se convierte a kana). Si te atascas, escribe en español.</p>
+    <p class="small muted">${ja ? 'Escribe en japonés (puedes teclear en romaji y se convierte a kana).' : 'Escribe en inglés.'} Si te atascas, escribe en español.</p>
     <label class="switch small"><input type="checkbox" id="showEs"> Mostrar traducciones</label>
     <div class="chat" id="chat"></div>
     <div id="sugg" class="row" style="margin-bottom:8px"></div>
-    <form id="f" class="row"><input class="text jp-input" id="msg" autocomplete="off" placeholder="日本語で…"><button class="btn primary">Enviar</button></form>
-    <label class="switch small"><input type="checkbox" id="kana" checked> Convertir romaji a kana</label>`;
+    <form id="f" class="row"><input class="text ${ja ? 'jp-input' : ''}" id="msg" autocomplete="off" placeholder="${ja ? '日本語で…' : 'In English…'}"><button class="btn primary">Enviar</button></form>
+    ${ja ? '<label class="switch small"><input type="checkbox" id="kana" checked> Convertir romaji a kana</label>' : ''}`;
   const chat = el.querySelector('#chat');
   const input = el.querySelector('#msg');
   const kanaToggle = el.querySelector('#kana');
-  attachKanaInput(input);
-  kanaToggle.addEventListener('change', () => {
+  if (ja) attachKanaInput(input);
+  kanaToggle?.addEventListener('change', () => {
     if (kanaToggle.checked) delete input.dataset.nokana; else input.dataset.nokana = '1';
   });
   el.querySelector('#showEs').addEventListener('change', e => chat.querySelectorAll('.es').forEach(x => x.classList.toggle('hidden', !e.target.checked)));
@@ -165,8 +176,9 @@ export function renderWriting() {
   el.innerHTML = `
     <a href="#/ia" class="small">← IA</a>
     <h1>✍️ Redacción</h1>
-    <label class="field"><span>Tema</span><select id="topic">${WRITING_PROMPTS.map(p => `<option>${esc(p)}</option>`).join('')}<option value="">Tema libre</option></select></label>
-    <label class="field"><span>Tu texto (en japonés; usa el teclado japonés del sistema o escribe en kana)</span><textarea id="txt" rows="7" class="jp" placeholder="はじめまして。わたしは…"></textarea></label>
+    <label class="field"><span>Tema</span><select id="topic">${writingPrompts().map(p => `<option>${esc(p)}</option>`).join('')}<option value="">Tema libre</option></select></label>
+    ${state.settings.lang === 'ja' ? '<label class="field"><span>Tu texto (en japonés; usa el teclado japonés del sistema o escribe en kana)</span><textarea id="txt" rows="7" class="jp" placeholder="はじめまして。わたしは…"></textarea></label>'
+      : '<label class="field"><span>Tu texto (en inglés)</span><textarea id="txt" rows="7" placeholder="Hi! My name is…"></textarea></label>'}
     <button class="btn primary" id="go">Corregir</button>
     <div id="out"></div>`;
   el.querySelector('#go').addEventListener('click', async () => {
@@ -180,7 +192,7 @@ export function renderWriting() {
       out.innerHTML = `
         <div class="card"><div class="row spread"><h2 style="margin:0">Nota</h2><span class="badge" style="font-size:1.2rem">${r.score}/10</span></div></div>
         <div class="card"><h3>Texto corregido</h3><div class="jp" style="font-size:1.15rem;line-height:2">${ruby(r.corrected)}</div></div>
-        <div class="card"><h3>🗣️ Cómo lo diría un japonés</h3><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><div class="jp" style="font-size:1.15rem;line-height:2">${ruby(r.natural)}</div>${sayBtn(r.natural)}</div><p class="small muted">${esc(r.translation_es)}</p></div>
+        <div class="card"><h3>🗣️ Cómo lo diría ${state.settings.lang === 'en' ? 'un británico' : 'un japonés'}</h3><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><div class="jp" style="font-size:1.15rem;line-height:2">${ruby(r.natural)}</div>${sayBtn(r.natural)}</div><p class="small muted">${esc(r.translation_es)}</p></div>
         <div class="card"><h3>Comentarios</h3><ul>${(r.comments_es || []).map(c => `<li>${ruby(c)}</li>`).join('')}</ul></div>`;
     } catch (e) { out.innerHTML = `<div class="feedback bad">${esc(e.message)}</div>`; }
   });

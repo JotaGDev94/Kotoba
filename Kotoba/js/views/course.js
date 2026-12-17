@@ -7,6 +7,7 @@ import { runSession } from '../runner.js';
 import { ruby, esc, shuffle, sample } from '../util.js';
 import * as X from '../exercises.js';
 import { kanjiProgress } from './kanji.js';
+import { englishBlock } from './english.js';
 
 const app = () => document.getElementById('app');
 const lessonKey = (unit, l) => `${unit.lang}:${unit.id}:${l.key}`;
@@ -56,7 +57,7 @@ export function renderCourse() {
     <h1>${c.flag} ${esc(c.name)} <span class="muted jp" style="font-size:1rem">${esc(c.native)}</span></h1>
     <p class="muted">Sigue el orden recomendado, pero puedes abrir cualquier unidad cuando quieras: no hay nada bloqueado.</p>
     <a class="card unit" href="#/diccionario"><div class="num">📖</div><div><div class="title">Diccionario</div><div class="small muted">Busca cualquier palabra del curso</div></div></a>
-    ${lang === 'ja' ? kanaBlock() : ''}
+    ${lang === 'ja' ? kanaBlock() : lang === 'en' ? englishBlock() : ''}
     <div class="level-tabs" role="tablist" style="margin-top:18px">
       ${c.levels.map(lvl => `<button class="chip ${lvl.id === sel ? 'active' : ''}" role="tab" aria-selected="${lvl.id === sel}" data-level="${lvl.id}" ${lvl.available ? '' : 'disabled title="Próximamente"'}>${lvl.id} <span class="small muted">${esc(lvl.exam)}</span></button>`).join('')}
     </div>

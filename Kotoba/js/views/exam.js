@@ -21,11 +21,12 @@ import {
 import { LOOKALIKE as LOOKALIKE_N5 } from '../../data/ja/kanji-n5.js';
 import { LOOKALIKE, kanjiUpTo, kanjiOfLevel } from '../../data/ja/kanji.js';
 import { readingVariants } from '../exercises.js';
-import { speakSequence } from '../tts.js';
+import { speakSequence, speakDialogue } from '../tts.js';
 import { ruby, plain, reading, esc, shuffle, sample, uniqBy, toast } from '../util.js';
 import { aiReady, generateParaphrase } from '../ai.js';
 import { unitProgress } from './course.js';
 import { kanjiExamCard, bindKanjiExamCard } from './kanji-exam.js';
+import { enExamCards, bindEnExamCards } from './exam-en.js';
 
 const app = () => document.getElementById('app');
 const PARTICLES = ['は', 'が', 'を', 'に', 'で', 'へ', 'と', 'の', 'も', 'か', 'から', 'まで', 'より'];
@@ -118,7 +119,7 @@ export function renderExamsHome() {
       <p class="small muted">Para aprobar: ${x.pass}/180 puntos en total, con un mínimo de ${x.scores.map(s => `${s.min}/${s.max} en ${s.label}`).join(', ')}. Tiempo: ${x.minutes} minutos.</p>
       <a class="btn primary" data-start="${x.id}">Empezar simulacro ${x.exam}</a>
     </div>`).join('')}
-    ${kanjiExamCard()}
+    ${lang === 'ja' ? kanjiExamCard() : enExamCards()}
     <h2>Controles de unidad</h2>
     <p class="small muted">Cada unidad termina con un control. Necesitas un 80% para darla por superada.</p>
     ${levels.map(l => `${levels.length > 1 ? `<h3>${l.id} · ${esc(l.exam)}</h3>` : ''}
@@ -132,7 +133,7 @@ export function renderExamsHome() {
     sessionStorage.setItem('kotoba:aiParaphrase', app().querySelector('#aiPara')?.checked ? '1' : '0');
     location.hash = `#/examen/${b.dataset.start}`;
   }));
-  bindKanjiExamCard(app());
+  if (lang === 'ja') bindKanjiExamCard(app()); else bindEnExamCards(app());
 }
 
 export function renderControl(unitId) {
@@ -507,10 +508,12 @@ function startExam(cfg, aiParaphrase) {
         b.disabled = true;
         el.querySelector(`[data-plays="${b.dataset.play}"]`).textContent = `${plays}/2`;
         const l = questions[+b.dataset.play].listening;
-        const lines = l.script.map(([, t]) => t);
-        if (l.speakOptions) lines.push(...l.options.map((o, k) => `${k + 1}。${o}`));
-        if (l.script.length) lines.push(l.q);
-        await speakSequence(lines);
+        // Cada personaje con su voz (F/M); la pregunta y las opciones, con la voz de narrador.
+        await speakDialogue(l.script);
+        const rest = [];
+        if (l.speakOptions) rest.push(...l.options.map((o, k) => `${k + 1}。${o}`));
+        if (l.script.length) rest.push(l.q);
+        await speakSequence(rest);
         b.disabled = plays >= 2;
       });
     });
