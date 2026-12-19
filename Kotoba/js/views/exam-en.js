@@ -1,8 +1,12 @@
-// Simulacro de inglés A1 con formato inspirado en el A2 Key de Cambridge (Reading, Listening y, con IA, Writing).
+// Simulacros de inglés A1 y A2 con el formato del A2 Key de Cambridge (Reading, Listening y, con IA, Writing).
 // No es un examen oficial: la nota es orientativa (porcentaje, apto desde el 70 %).
 import { state, save, addXp } from '../store.js';
 import { course } from '../../data/courses.js';
 import { SIGNS_A1, READING_A1, LISTENING_A1, WRITING_A1 } from '../../data/en/exam-a1.js';
+import {
+  SIGNS_A2, MATCH_A2, READING_LONG_A2, CLOZE_A2, OPEN_A2, WRITING_MSG_A2, WRITING_STORY_A2,
+  LISTENING_SHORT_A2, LISTENING_NOTES_A2, LISTENING_LONG_A2, LISTENING_GIST_A2, LISTENING_MATCH_A2,
+} from '../../data/en/exam-a2.js';
 import { enFunctionWrongs } from '../exercises.js';
 import { speak, speakSequence, speakDialogue } from '../tts.js';
 import { aiReady, correctWriting } from '../ai.js';
@@ -10,9 +14,23 @@ import { esc, shuffle, sample, pick, normEn } from '../util.js';
 
 const app = () => document.getElementById('app');
 const EXAMS_EN = {
-  a1: { id: 'a1', level: 'A1', title: 'Simulacro A1 (formato tipo A2 Key)', minutes: 60, writingMinutes: 15, pass: 70, min: 50, minWords: 25 },
+  a1: {
+    id: 'a1', level: 'A1', title: 'Simulacro A1 (formato tipo A2 Key)', minutes: 60, writingMinutes: 15, pass: 70, min: 50, build: opts => buildEnA1(opts),
+    papers: { 1: 'Reading & Use of English', 2: 'Listening', 3: 'Writing' },
+    intro: 'Partes con el estilo de los exámenes de Cambridge, adaptadas al temario A1:',
+    reading: 'carteles y mensajes, textos cortos, elegir la palabra que falta y escribirla tú.',
+    listening: 'diálogos cortos con una voz por personaje',
+    writing: 'un mensaje de 25 palabras o más',
+  },
+  a2: {
+    id: 'a2', level: 'A2', title: 'Simulacro A2 Key', minutes: 70, writingMinutes: 20, pass: 70, min: 50, build: opts => buildEnA2(opts),
+    papers: { 1: 'Reading', 2: 'Listening', 3: 'Writing' },
+    intro: 'Las mismas partes que el A2 Key de Cambridge:',
+    reading: '30 preguntas en 5 partes: avisos, relacionar tres textos, un texto largo, huecos con opciones y huecos para escribir.',
+    listening: '25 preguntas en 5 partes: diálogos cortos, completar notas, una conversación larga, idea general y relacionar',
+    writing: 'un mensaje (25 palabras o más) y una historia a partir de tres escenas (35 o más)',
+  },
 };
-const PAPERS = { 1: 'Reading & Use of English', 2: 'Listening', 3: 'Writing' };
 // Sin contexto, a/the/some/any suelen admitir más de una respuesta: no se preguntan en los huecos.
 const ARTICLES = new Set(['a', 'an', 'the', 'some', 'any']);
 // En el hueco escrito solo se preguntan palabras con una única respuesta razonable.
@@ -23,19 +41,22 @@ const words = t => (String(t || '').match(/[A-Za-z’']+/g) || []).length;
 export function enExamCards() {
   const c = course('en');
   const ai = aiReady();
-  return Object.values(EXAMS_EN).filter(x => c.levels.some(l => l.id === x.level && l.available)).map(x => `
-    <div class="card">
-      <h2 style="margin:0">🇬🇧 ${esc(x.title)} <span class="badge">${x.level}</span></h2>
-      <p>Partes con el estilo de los exámenes de Cambridge, adaptadas al temario A1:</p>
-      <ol class="small">
-        <li><b>Reading & Use of English</b> — carteles y mensajes, textos cortos, elegir la palabra que falta y escribirla tú.</li>
-        <li><b>Listening</b> — diálogos cortos con una voz por personaje (cada audio se puede escuchar dos veces; necesita voz inglesa en el dispositivo).</li>
-        <li><b>Writing</b> (opcional) — un mensaje de ${x.minWords} palabras o más que corrige la IA.</li>
-      </ol>
-      <p class="small muted">Nota orientativa en porcentaje: apto desde el ${x.pass} % en total y al menos un ${x.min} % en cada parte. Tiempo: ${x.minutes} minutos${ai ? ` (+${x.writingMinutes} con Writing)` : ''}. No equivale a una nota oficial de Cambridge.</p>
+  const exams = Object.values(EXAMS_EN).filter(x => c.levels.some(l => l.id === x.level && l.available));
+  return `
+    <div class="card soft">
       <label class="switch"><input type="checkbox" id="timedEn" checked> Con tiempo límite</label>
       ${ai ? `<label class="switch"><input type="checkbox" id="writingEn" ${sessionStorage.getItem(WRITING_KEY) === '0' ? '' : 'checked'}> ✍️ Incluir Writing corregido por la IA (usa tu clave)</label>`
         : '<p class="small muted" style="margin:0">✍️ Con una clave de API en Ajustes se añade la parte de Writing, corregida por la IA.</p>'}
+    </div>` + exams.map(x => `
+    <div class="card">
+      <h2 style="margin:0">🇬🇧 ${esc(x.title)} <span class="badge">${x.level}</span></h2>
+      <p>${esc(x.intro)}</p>
+      <ol class="small">
+        <li><b>${esc(x.papers[1])}</b> — ${esc(x.reading)}</li>
+        <li><b>${esc(x.papers[2])}</b> — ${esc(x.listening)} (cada audio se puede escuchar dos veces; necesita voz inglesa en el dispositivo).</li>
+        <li><b>${esc(x.papers[3])}</b> (opcional) — ${esc(x.writing)}, con corrección de la IA.</li>
+      </ol>
+      <p class="small muted">Nota orientativa en porcentaje: apto desde el ${x.pass} % en total y al menos un ${x.min} % en cada parte. Tiempo: ${x.minutes} minutos${ai ? ` (+${x.writingMinutes} con Writing)` : ''}. No equivale a una nota oficial de Cambridge.</p>
       <a class="btn primary" data-start-en="${x.id}" href="#/examen-en/${x.id}">Empezar simulacro</a>
     </div>`).join('');
 }
@@ -44,7 +65,9 @@ export function enExamCards() {
 export function bindEnExamCards(root) {
   root.querySelectorAll('[data-start-en]').forEach(b => b.addEventListener('click', () => {
     sessionStorage.setItem('kotoba:timed', root.querySelector('#timedEn')?.checked ? '1' : '0');
-    sessionStorage.setItem(WRITING_KEY, root.querySelector('#writingEn')?.checked ? '1' : '0');
+    // Sin clave de IA no hay casilla: no se guarda nada, para que salga marcada al añadirla.
+    const w = root.querySelector('#writingEn');
+    if (w) sessionStorage.setItem(WRITING_KEY, w.checked ? '1' : '0');
   }));
 }
 
@@ -105,20 +128,67 @@ export function buildEnA1({ writing = false } = {}) {
       stem: '', options: options.map(esc), answer, explain: esc(s.full) };
   });
   // Writing (opcional, corrige la IA)
-  const w = writing ? [{ ...pick(WRITING_A1), paper: 3, part: 'Part 5 · Mensaje corto', instr: 'Escribe en inglés. Responde a los tres puntos.', writing: true }] : [];
+  const w = writing ? [{ ...pick(WRITING_A1), paper: 3, part: 'Part 5 · Mensaje corto', instr: 'Escribe en inglés. Responde a los tres puntos.', writing: true, minWords: 25 }] : [];
   return [...p1, ...p2, ...p3, ...p4, ...l1, ...l2, ...w];
+}
+// ---------- A2 Key: 30 preguntas de Reading y 25 de Listening ----------
+/** Frase del texto que contiene el hueco n, con todos los huecos ya resueltos (para la revisión). */
+function gapSentence(text, n, right) {
+  const s = text.split(/(?<=[.!?:])\s+|\n+/).find(x => x.includes(`[${n}]`)) || '';
+  return esc(s).replace(/\[(\d)\]/g, (_, k) => +k === n ? `<b>${esc(right[k - 1])}</b>` : esc(right[k - 1]));
+}
+const numbered = text => text.replace(/\[(\d)\]/g, '($1) ______');
+
+export function buildEnA2({ writing = false } = {}) {
+  const mcq = (paper, part, instr, q, extra = {}) => {
+    const { options, answer } = shuffled(q.options);
+    return { paper, part, instr, stem: `<b>${esc(q.q)}</b>`, options: options.map(esc), answer, ...extra };
+  };
+  const scriptHtml = l => l.script.map(([w, t]) => `${esc(w)}: ${esc(t)}`).join('<br>');
+  // Reading
+  const r1 = sample(SIGNS_A2, 6).map(s => mcq(1, 'Part 1 · Avisos y mensajes', '¿Qué dice el aviso? Elige la respuesta correcta.', s,
+    { stem: `<div class="card soft" style="white-space:pre-wrap;font-weight:600">${esc(s.text)}</div>` }));
+  const m = pick(MATCH_A2);
+  const r2 = m.questions.map(([q, a], i) => ({ paper: 1, part: 'Part 2 · ¿De quién habla?', instr: 'Lee los tres textos y elige a la persona correcta.', passageRef: m.id,
+    passage: i === 0 ? `${m.title}\n\n${m.names.map((n, k) => `${n.toUpperCase()}\n${m.texts[k]}`).join('\n\n')}` : null, stem: `<b>${esc(q)}</b>`, options: m.names.map(esc), answer: a }));
+  const l = pick(READING_LONG_A2);
+  const r3 = l.questions.map((q, i) => mcq(1, 'Part 3 · Texto largo', 'Lee el texto y responde.', q, { passageRef: l.id, passage: i === 0 ? `${l.title}\n\n${l.text}` : null }));
+  const c = pick(CLOZE_A2);
+  const r4 = c.gaps.map((options, i) => mcq(1, 'Part 4 · Completa el texto', 'Elige la palabra correcta para cada hueco.', { options },
+    { passageRef: c.id, passage: i === 0 ? `${c.title}\n\n${numbered(c.text)}` : null, stem: `<b>Hueco (${i + 1})</b>`, explain: gapSentence(c.text, i + 1, c.gaps.map(x => x[0])) }));
+  const o = pick(OPEN_A2);
+  const r5 = o.gaps.map((accept, i) => ({ paper: 1, part: 'Part 5 · Escribe la palabra', instr: 'Escribe UNA palabra en cada hueco.', open: true, passageRef: o.id,
+    passage: i === 0 ? `${o.title}\n\n${numbered(o.text)}` : null, stem: `<b>Hueco (${i + 1})</b>`, accept, explain: gapSentence(o.text, i + 1, o.gaps.map(x => x[0])) }));
+  // Listening
+  const short = (bank, part) => sample(bank, 5).map(x => mcq(2, part, 'Escucha y elige la respuesta correcta.', x, { context: x.context, script: x.script, question: x.q, explain: scriptHtml(x) }));
+  const n = pick(LISTENING_NOTES_A2), g = pick(LISTENING_LONG_A2), x = pick(LISTENING_MATCH_A2);
+  const l2 = n.notes.map(([label, accept]) => ({ paper: 2, part: 'Part 2 · Completa las notas', instr: 'Escucha y completa la información.', open: true, placeholder: 'palabra, número u hora',
+    group: n, stem: `<b>${esc(label)}</b>`, accept, explain: scriptHtml(n) }));
+  const l3 = g.questions.map(q => mcq(2, 'Part 3 · Conversación', 'Escucha la conversación y responde a las cinco preguntas.', q, { group: g, explain: scriptHtml(g) }));
+  const l5 = x.people.map((p, i) => ({ paper: 2, part: 'Part 5 · Relaciona', instr: 'Elige una opción para cada persona. Sobran tres.', select: true, group: x,
+    stem: `<b>${esc(p)}</b>`, options: x.options.map(esc), answer: x.answers[i], explain: scriptHtml(x) }));
+  for (const q of [...l2, ...l3, ...l5]) q.explain = `<details><summary>Ver lo que decía el audio</summary>${q.explain}</details>`;
+  // Writing (opcional, corrige la IA)
+  const w = writing ? [
+{ ...pick(WRITING_MSG_A2), paper: 3, part: 'Part 6 · Mensaje corto', instr: 'Escribe en inglés. Responde a los tres puntos.', writing: true, minWords: 25 },
+    { ...pick(WRITING_STORY_A2), task: 'Look at the three scenes. Write the story.', paper: 3, part: 'Part 7 · Una historia', instr: 'Cuenta en inglés, en pasado, lo que ocurre en las tres escenas.', writing: true, minWords: 35 },
+  ] : [];
+  return [...r1, ...r2, ...r3, ...r4, ...r5, ...short(LISTENING_SHORT_A2, 'Part 1 · Diálogos cortos'), ...l2, ...l3, ...short(LISTENING_GIST_A2, 'Part 4 · Idea general'), ...l5, ...w];
 }
 function gapped(s, bi) {
   return `<div style="font-size:1.2rem">${s.tokens.map((t, i) => i === bi ? '<b>______</b>' : esc(t.t)).join(' ')}</div>`;
 }
-const writingPrompt = (q, minWords) => `${q.task} In your message: ${q.points.join('; ')}. Write ${minWords} words or more. (Examen tipo A2 Key, Writing Part 6: valora que responda a los 3 puntos, que se entienda y la corrección; nivel A1-A2.)`;
+const writingPrompt = q => q.scenes
+  ? `Look at the three scenes and write the story: ${q.scenes.map((s, k) => `${k + 1}) ${s}`).join(' ')} Write ${q.minWords} words or more. (Examen tipo A2 Key, Writing Part 7: valora que cuente las 3 escenas en orden, que se entienda y la corrección; nivel A2.)`
+  : `${q.task} In your message: ${q.points.join('; ')}. Write ${q.minWords} words or more. (Examen tipo A2 Key, Writing Part 6: valora que responda a los 3 puntos, que se entienda y la corrección; nivel A1-A2.)`;
 
 // ---------- Examen ----------
 export function renderEnExam(id) {
   const cfg = EXAMS_EN[id];
   if (!cfg || state.settings.lang !== 'en') { location.replace('#/examenes'); return; }
   const withWriting = sessionStorage.getItem(WRITING_KEY) === '1' && aiReady();
-  const questions = buildEnA1({ writing: withWriting });
+  const questions = cfg.build({ writing: withWriting });
+  const PAPERS = cfg.papers;
   const nPapers = withWriting ? 3 : 2;
   const answers = new Array(questions.length).fill(null);
   const timed = sessionStorage.getItem('kotoba:timed') !== '0';
@@ -128,7 +198,7 @@ export function renderEnExam(id) {
 
   function draw() {
     const qs = questions.map((q, i) => ({ q, i })).filter(x => x.q.paper === paper);
-    let lastPart = '', lastPassage = '';
+    let lastPart = '', lastPassage = '', lastGroup = '';
     el.innerHTML = `
       <div class="row spread"><h1 style="margin:0">${PAPERS[paper]}</h1>${timed ? '<span class="timer badge" id="timer"></span>' : ''}</div>
       <p class="muted small">${esc(cfg.title)} · Parte ${paper} de ${nPapers} · ${qs.length} ${qs.length === 1 ? 'tarea' : 'preguntas'}. ${paper === 2 ? 'Puedes escuchar cada audio dos veces.' : 'No hay corrección hasta el final.'}</p>
@@ -136,17 +206,19 @@ export function renderEnExam(id) {
         let head = '';
         if (q.part !== lastPart) { head += `<h3>${esc(q.part)}</h3><p class="small muted">${esc(q.instr)}</p>`; lastPart = q.part; }
         if (q.passage && q.passageRef !== lastPassage) { head += `<div class="card soft" style="white-space:pre-wrap;line-height:1.7">${esc(q.passage)}</div>`; lastPassage = q.passageRef; }
+        if (q.group && q.group.id !== lastGroup) { head += `<div class="card soft"><p class="small" style="margin-top:0">${esc(q.group.context)}</p><button class="btn small" data-play="${i}">▶️ Escuchar</button> <span class="small muted" data-plays="${i}"></span>${q.group.title ? `<p style="margin-bottom:0"><b>${esc(q.group.title)}</b></p>` : ''}</div>`; lastGroup = q.group.id; }
         if (q.writing) return `${head}<div class="card" data-q="${i}">
           <p><b>${esc(q.task)}</b></p>
-          <p class="small">In your message:</p><ul class="small">${q.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
-          <p class="small muted">Write ${cfg.minWords} words or more.</p>
-          <textarea class="text" data-write="${i}" rows="7" autocapitalize="sentences" spellcheck="false" placeholder="Hi …">${esc(answers[i] ?? '')}</textarea>
+          ${q.scenes ? `<ol>${q.scenes.map(s => `<li style="margin:6px 0">${esc(s)}</li>`).join('')}</ol>` : `<p class="small">In your message:</p><ul class="small">${q.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`}
+          <p class="small muted">Write ${q.minWords} words or more.</p>
+          <textarea class="text" data-write="${i}" rows="7" autocapitalize="sentences" spellcheck="false" placeholder="${q.scenes ? 'One day' : 'Hi'} …">${esc(answers[i] ?? '')}</textarea>
           <div class="small muted" data-wc>${words(answers[i])} palabras</div>
         </div>`;
         return `${head}<div class="card" data-q="${i}">
           <div class="row"><b>${i + 1}.</b> ${q.script || q.lines ? `<button class="btn small" data-play="${i}">▶️ Escuchar</button><span class="small muted" data-plays="${i}"></span>` : ''}${q.context ? `<span class="small muted">${esc(q.context)}</span>` : ''}</div>
           <div style="margin:8px 0">${q.stem}</div>
-          ${q.open ? `<input class="text" data-open="${i}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="una palabra" value="${esc(answers[i] ?? '')}">`
+          ${q.select ? `<select data-sel="${i}"><option value="">Elige…</option>${q.options.map((o, k) => `<option value="${k}" ${answers[i] === k ? 'selected' : ''}>${'ABCDEFGH'[k]}. ${o}</option>`).join('')}</select>`
+            : q.open ? `<input class="text" data-open="${i}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${q.placeholder || 'una palabra'}" value="${esc(answers[i] ?? '')}">`
             : `<div class="choices">${q.options.map((o, k) => `<button class="choice ${answers[i] === k ? 'selected' : ''}" data-a="${k}">${'ABC'[k]}. ${o}</button>`).join('')}</div>`}
         </div>`;
       }).join('')}
@@ -160,6 +232,7 @@ export function renderEnExam(id) {
       }));
     });
     el.querySelectorAll('[data-open]').forEach(inp => inp.addEventListener('input', () => { answers[+inp.dataset.open] = inp.value.trim() || null; }));
+    el.querySelectorAll('[data-sel]').forEach(s => s.addEventListener('change', () => { answers[+s.dataset.sel] = s.value === '' ? null : +s.value; }));
     el.querySelectorAll('[data-write]').forEach(ta => ta.addEventListener('input', () => {
       answers[+ta.dataset.write] = ta.value.trim() || null;
       ta.parentElement.querySelector('[data-wc]').textContent = `${words(ta.value)} palabras`;
@@ -172,7 +245,8 @@ export function renderEnExam(id) {
         b.disabled = true;
         el.querySelector(`[data-plays="${b.dataset.play}"]`).textContent = `${plays}/2`;
         const q = questions[+b.dataset.play];
-        if (q.script) { await speakDialogue(q.script, { lang: 'en' }); await speak(q.question, { lang: 'en' }); }
+        if (q.group) await speakDialogue(q.group.script, { lang: 'en' });
+        else if (q.script) { await speakDialogue(q.script, { lang: 'en' }); await speak(q.question, { lang: 'en' }); }
         else await speakSequence(q.lines, { lang: 'en' });
         b.disabled = plays >= 2;
       });
@@ -207,25 +281,26 @@ export function renderEnExam(id) {
     clearInterval(timer);
     speechSynthesis?.cancel();
     // Writing: la IA pone nota de 0 a 10. Si falla, esa parte no cuenta (se avisa).
-    let writingRes = null, writingErr = '';
-    const wi = questions.findIndex(q => q.writing);
-    if (wi >= 0) {
-      const text = answers[wi];
-      if (!text) writingRes = { score: 0, empty: true };
-      else {
-        el.innerHTML = '<div class="card" style="text-align:center"><div style="font-size:2.5rem">✍️</div><h2>Corrigiendo tu Writing…</h2><p class="muted">Claude está revisando tu mensaje.</p></div>';
-        try { writingRes = await correctWriting(writingPrompt(questions[wi], cfg.minWords), text); }
-        catch (e) { writingErr = e.message; }
+    let writingErr = '';
+    const tasks = questions.map((q, i) => ({ q, text: answers[i] })).filter(x => x.q.writing);
+    if (tasks.some(x => x.text)) el.innerHTML = '<div class="card" style="text-align:center"><div style="font-size:2.5rem">✍️</div><h2>Corrigiendo tu Writing…</h2><p class="muted">Claude está revisando lo que has escrito.</p></div>';
+    await Promise.all(tasks.map(async x => {
+      if (!x.text) { x.res = { score: 0, empty: true }; return; }
+      try {
+        x.res = await correctWriting(writingPrompt(x.q), x.text);
         // Por debajo del mínimo de palabras, como en Cambridge, se penaliza.
-        if (writingRes && words(text) < cfg.minWords) writingRes.score = Math.min(writingRes.score, 5);
-      }
-    }
+        if (words(x.text) < x.q.minWords) x.res.score = Math.min(x.res.score, 5);
+      } catch (e) { writingErr = e.message; }
+    }));
     const papers = [1, 2].map(p => {
       const qs = questions.map((q, i) => ({ q, i })).filter(x => x.q.paper === p);
       const ok = qs.filter(({ q, i }) => isRight(q, answers[i])).length;
       return { p, ok, n: qs.length, pct: Math.round((ok / qs.length) * 100) };
     });
-    if (writingRes) papers.push({ p: 3, ok: writingRes.score, n: 10, pct: writingRes.score * 10 });
+    if (tasks.length && !writingErr) {
+      const ok = tasks.reduce((a, x) => a + x.res.score, 0), n = tasks.length * 10;
+      papers.push({ p: 3, ok, n, pct: Math.round((ok / n) * 100) });
+    }
     // Cada parte pesa lo mismo (como en Cambridge, donde cada destreza cuenta por igual).
     const total = Math.round(papers.reduce((a, x) => a + x.pct, 0) / papers.length);
     const passed = total >= cfg.pass && papers.every(x => x.pct >= cfg.min);
@@ -247,13 +322,13 @@ export function renderEnExam(id) {
         ${writingErr ? `<p class="small">⚠️ No se pudo corregir el Writing (${esc(writingErr)}); la nota no lo incluye.</p>` : ''}
         <p class="small muted">Nota orientativa: apto desde el ${cfg.pass} %; cada parte pesa lo mismo. No equivale a una nota oficial de Cambridge.</p>
       </div>
-      ${writingRes && !writingRes.empty ? `<h2>Tu Writing</h2><div class="card">
-        <p class="small muted">${esc(questions[wi].task)} · ${words(answers[wi])} palabras${words(answers[wi]) < cfg.minWords ? ` (menos de ${cfg.minWords}: nota máxima 5)` : ''}</p>
-        <div class="feedback bad small" style="white-space:pre-wrap">${esc(answers[wi])}</div>
-        <div class="feedback ok small" style="margin-top:6px;white-space:pre-wrap"><b>Corregido:</b><br>${esc(writingRes.corrected)}</div>
-        <div class="card soft small" style="margin-top:6px;white-space:pre-wrap"><b>Cómo lo diría un británico:</b><br>${esc(writingRes.natural)}</div>
-        ${writingRes.comments_es?.length ? `<ul class="small">${writingRes.comments_es.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
-      </div>` : ''}
+      ${tasks.filter(x => x.res && !x.res.empty).map(({ q, text, res }) => `<h2>Tu Writing · ${res.score}/10</h2><div class="card">
+        <p class="small muted">${esc(q.task)} · ${words(text)} palabras${words(text) < q.minWords ? ` (menos de ${q.minWords}: nota máxima 5)` : ''}</p>
+        <div class="feedback bad small" style="white-space:pre-wrap">${esc(text)}</div>
+        <div class="feedback ok small" style="margin-top:6px;white-space:pre-wrap"><b>Corregido:</b><br>${esc(res.corrected)}</div>
+        <div class="card soft small" style="margin-top:6px;white-space:pre-wrap"><b>Cómo lo diría un británico:</b><br>${esc(res.natural)}</div>
+        ${res.comments_es?.length ? `<ul class="small">${res.comments_es.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
+      </div>`).join('')}
       <h2>Revisión de errores (${wrong.length})</h2>
       ${wrong.map(({ q, i }) => `<div class="card">
         <div class="small muted">${i + 1}. ${esc(q.part)}</div>

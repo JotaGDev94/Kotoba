@@ -42,8 +42,38 @@ const EN_GROUPS = [
   ['me', 'you', 'him', 'her', 'us', 'them', 'it'],
   ['and', 'but', 'or', 'because', 'so', 'when', 'then'],
   ['what', 'where', 'when', 'who', 'why', 'how', 'which', 'whose', 'how much', 'how many', 'how old'],
+  // Desde el A2
+  ['than', 'that', 'as', 'then'],
+  ['as', 'than', 'so', 'like'],
+  ['more', 'most', 'much', 'many'],
+  ['most', 'more', 'much', 'many'],
+  ['ever', 'yet', 'already', 'since'],
+  ['never', 'ever', 'yet', 'any'],
+  ['just', 'yet', 'ever', 'since'],
+  ['already', 'yet', 'ever', 'since'],
+  ['since', 'for', 'from', 'ago'],
+  ['until', 'since', 'by', 'during'],
+  ['while', 'during', 'until', 'for'],
+  ['if', 'because', 'but', 'so'],
+  ['unless', 'if', 'because', 'when'],
+  ['although', 'because', 'so', 'if'],
+  ['must', 'is', 'has', 'does'],
+  ["mustn't", "isn't", "doesn't", "hasn't"],
+  ['might', 'is', 'has', 'does'],
+  ['could', 'was', 'were', 'had'],
+  ["couldn't", "wasn't", "weren't", "hasn't"],
+  ['used', 'use', 'using', 'was'],
+  ['too', 'very', 'enough', 'so'],
+  ['enough', 'too', 'very', 'many'],
+  ['up', 'down', 'off', 'out'],
+  ['off', 'in', 'up', 'down'],
+  ['myself', 'yourself', 'himself', 'themselves'],
+  ['himself', 'herself', 'myself', 'themselves'],
+  ['herself', 'himself', 'myself', 'themselves'],
 ];
 export function enFunctionWrongs(correct, lang) {
+  // Las frases usan el apóstrofo tipográfico (’) y los grupos el recto ('): se busca con uno y se responde con el otro.
+  if (correct.includes('’')) return enFunctionWrongs(correct.replace(/’/g, "'"), lang).map(w => w.replace(/'/g, '’'));
   const low = correct.toLowerCase();
   const cap = correct[0] !== low[0] ? w => w[0].toUpperCase() + w.slice(1) : w => w;
   const group = EN_GROUPS.find(g => g[0] === low) || EN_GROUPS.find(g => g.includes(low));
@@ -154,7 +184,7 @@ export function vocabEs2Jp(v) {
   const { options, correctIndex } = mc(v, vocabDistractors(v), x => ruby(x.w));
   return {
     kind: 'vocab-es2jp', cardId: v.id, graded: true, answer: `${esc(v.es)} = ${ruby(v.w)}`, say: v.w,
-    render: mcRender({ prompt: '¿Cómo se dice en japonés?', main: `<div class="jp-big" style="font-family:inherit;font-size:1.6rem">${esc(v.es)}</div>`, options, correctIndex, jpOptions: true }),
+    render: mcRender({ prompt: `¿Cómo se dice en ${isSpaced(v) ? 'inglés' : 'japonés'}?`, main: `<div class="jp-big" style="font-family:inherit;font-size:1.6rem">${esc(v.es)}</div>`, options, correctIndex, jpOptions: true }),
   };
 }
 
@@ -358,10 +388,10 @@ export function exampleExercise(ex, siblings) {
     const fake = SPACED[state.settings.lang] ? enVariants(to).slice(0, 3) : readingVariants(reading(to)).slice(0, 2);
     const { options, correctIndex } = mc(to, uniqBy([...wrong, ...fake], x => reading(x)).filter(x => reading(x) !== reading(to)).slice(0, 3), x => ruby(x));
     return { kind: 'conj', graded: true, answer: `${ruby(from)} → ${ruby(to)}`, say: to,
-      render: mcRender({ prompt: `Conjuga: ${esc(ex.es)}`, main: `<div class="jp-big">${ruby(from)} → ？</div>`, options, correctIndex, jpOptions: true }) };
+      render: mcRender({ prompt: `${SPACED[state.settings.lang] ? 'Transforma' : 'Conjuga'}: ${esc(ex.es)}`, main: `<div class="jp-big">${ruby(from)} → ${SPACED[state.settings.lang] ? '?' : '？'}</div>`, options, correctIndex, jpOptions: !SPACED[state.settings.lang] }) };
   }
   const others = siblings.filter(x => x !== ex && !x.jp.includes('→'));
-  const pool = others.length >= 3 ? others : [...others, ...sample(allSentences('ja'), 4).map(s => ({ jp: s.full, es: s.es }))];
+  const pool = others.length >= 3 ? others : [...others, ...sample(allSentences(state.settings.lang), 4).map(s => ({ jp: s.full, es: s.es }))];
   const { options, correctIndex } = mc(ex, sample(pool.filter(x => x.es !== ex.es), 3), x => esc(x.es));
   return { kind: 'example', graded: true, answer: `${ruby(ex.jp)}<br><span class="small">${esc(ex.es)}</span>`, say: ex.jp,
     render: mcRender({ prompt: '¿Qué significa?', main: `<div class="row"><div class="jp-big" style="font-size:1.5rem">${ruby(ex.jp)}</div>${sayBtn(ex.jp)}</div>`, options, correctIndex }) };

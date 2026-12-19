@@ -1,4 +1,4 @@
-# Kotoba — Aprende idiomas (japonés A1 → C1, inglés A1)
+# Kotoba — Aprende idiomas (japonés A1 → C1, inglés A1 → A2)
 
 App web instalable (PWA) para aprender japonés e inglés con lecciones diarias, repaso espaciado y exámenes tipo JLPT y Cambridge. El idioma se cambia en Ajustes; cada idioma tiene su propio progreso de tarjetas.
 
@@ -36,14 +36,20 @@ Para usarla en el móvil hay que publicarla en un hosting estático (GitHub Page
 - **IA (Claude)** con tu clave de API: role-play, corrección de redacciones, preguntas al profesor y ejercicios nuevos.
 - **Audio** con la voz japonesa del sistema (en Windows: Configuración → Hora e idioma → Voz → Agregar voces → Japonés).
 
-### Inglés (A1)
+### Inglés (A1 y A2)
 
 - **Inglés británico** con notas de inglés americano (🇺🇸 trousers/pants, jumper/sweater…); si escribes la forma americana se acepta y se avisa. Audio con voz en-GB (en Windows: Agregar voces → English (United Kingdom)).
 - **20 unidades A1** (`data/en/units-a1-*.js`): ~550 palabras con transcripción fonética (IPA), 60 puntos de gramática (to be, present simple y continuous, can, there is/are, was/were, past simple regular e irregular, going to, should, imperativo…), diálogos situados en Reino Unido y notas culturales de «cómo se dice de verdad». Mismos tipos de lección y ejercicios que en japonés (sin escritura de trazos); en las frases se pregunta por preposiciones, auxiliares y artículos.
 - **Secciones propias** (en Curso): **Pronunciación** (pares mínimos sheep/ship, b/v, th…, la -ed del pasado, acento de palabra, letras mudas, «s» inicial sin «e» y **dictados** con frases de las unidades empezadas, que aceptan contracciones y números en cifra; con escucha, reconocimiento de voz y sin tarjetas), **Verbos irregulares** (99, con pasado y participio), **Phrasal verbs** (48), **Falsos amigos** (42) y **Small talk** (20 question tags y 15 situaciones de charla británica: elegir la respuesta natural o decirla en voz alta). Las cuatro últimas tienen lista filtrable por nivel y práctica que añade tarjetas al repaso (`en:x:…`). Datos en `data/en/extras.js`.
 - **Simulacro A1 (formato tipo A2 Key)**: Reading & Use of English (avisos, textos, hueco con opciones y hueco abierto), Listening (diálogos cortos y frases) y, con clave de API, Writing (mensaje de 25+ palabras con tres puntos, corregido por la IA con nota sobre 10; menos de 25 palabras, máximo 5). 60 minutos (+15 con Writing), nota orientativa en porcentaje: cada parte pesa lo mismo, apto desde el 70 % y 50 % mínimo por parte. No equivale a una nota oficial de Cambridge. Banco en `data/en/exam-a1.js`; los huecos salen de frases del temario.
+- **20 unidades A2** (u21–u40, `data/en/units-a2-*.js`, con los atajos de `data/en/helpers.js`): ~550 palabras nuevas, 60 puntos de gramática (comparativos y superlativos, pasado continuo, presente perfecto, will, condicionales, obligación, used to, pasiva, relativas, preguntas indirectas…) y 180 frases.
+- **Simulacro A2 Key**: las 5 partes de Reading (30 preguntas) y las 5 de Listening (25), más las dos tareas de Writing (mensaje e historia) con clave de API. 70 minutos (+20 con Writing). Banco original en `data/en/exam-a2.js`.
 - **Voces por personaje**: los diálogos de las lecciones y los audios de los simulacros (inglés y JLPT) usan una voz distinta para cada personaje, respetando hombre/mujer cuando el guion lo indica (F/M, W/M) y el nombre de la voz lo permite; si el sistema solo tiene una voz, cambia el tono.
-- La **IA** usa perfiles por idioma: role-play en situaciones británicas (pub, café, hotel…), redacción corregida «como lo diría un británico» y ejercicios nuevos de nivel A1.
+- La **IA** usa perfiles por idioma: role-play en situaciones británicas (pub, café, hotel…), redacción corregida «como lo diría un británico» y ejercicios nuevos del nivel de cada unidad.
+
+## Prueba de nivel
+
+`#/nivel` (Inicio, Curso y Exámenes), en japonés e inglés, de A1 a C1. Es adaptativa: localiza el nivel con preguntas rápidas, hace una prueba completa (vocabulario, kanji, gramática, lectura y audición; un nivel se supera con el 70 %) y busca la unidad por la que empezar. Se puede dejar a medias. El resultado se guarda en `state.placement` y solo cambia la lección que propone Inicio. Código en `js/views/placement.js`; bancos en `data/en/placement.js` (inglés A1–C1) y, para japonés, los de los simulacros más `data/ja/placement.js`.
 
 ## Estructura
 

@@ -205,7 +205,7 @@ export function renderTeacher() {
   el.innerHTML = `
     <a href="#/ia" class="small">← IA</a>
     <h1>🧑‍🏫 Pregunta al profesor</h1>
-    <form id="f"><textarea id="q" rows="3" placeholder="¿Cuál es la diferencia entre は y が?"></textarea><button class="btn primary" style="margin-top:8px">Preguntar</button></form>
+    <form id="f"><textarea id="q" rows="3" placeholder="¿Cuál es la diferencia entre ${state.settings.lang === 'en' ? 'make y do' : 'は y が'}?"></textarea><button class="btn primary" style="margin-top:8px">Preguntar</button></form>
     <div id="out"></div>`;
   el.querySelector('#f').addEventListener('submit', async e => {
     e.preventDefault();

@@ -27,6 +27,7 @@ import { aiReady, generateParaphrase } from '../ai.js';
 import { unitProgress } from './course.js';
 import { kanjiExamCard, bindKanjiExamCard } from './kanji-exam.js';
 import { enExamCards, bindEnExamCards } from './exam-en.js';
+import { placementCard } from './placement-card.js';
 
 const app = () => document.getElementById('app');
 const PARTICLES = ['は', 'が', 'を', 'に', 'で', 'へ', 'と', 'の', 'も', 'か', 'から', 'まで', 'より'];
@@ -107,6 +108,7 @@ export function renderExamsHome() {
   app().innerHTML = `
     <h1>Exámenes</h1>
     <p class="muted">Simulacros con el formato de los exámenes oficiales: sin ayudas durante la prueba, con tiempo y con la nota calculada como en el examen real.</p>
+    ${placementCard(lang)}
     ${exams.length ? `<div class="card soft">
       <label class="switch"><input type="checkbox" id="timed" checked> Con tiempo límite</label>
       ${aiReady() ? `<label class="switch"><input type="checkbox" id="aiPara" ${sessionStorage.getItem('kotoba:aiParaphrase') === '1' ? 'checked' : ''}> ✨ 言い換え類義 nuevas creadas por IA (usa tu clave; tarda unos segundos)</label>`
@@ -145,7 +147,7 @@ export function renderControl(unitId) {
 // ---------- Generación del examen ----------
 
 /** Unidades, vocabulario y frases de los niveles del curso indicados. */
-function levelData(levelIds) {
+export function levelData(levelIds) {
   const units = course('ja').levels.filter(l => levelIds.includes(l.id)).flatMap(l => l.units);
   return { vocab: units.flatMap(u => u.vocab), sentences: units.flatMap(u => u.sentences) };
 }
@@ -162,7 +164,7 @@ function shuffled(options, answer = 0, keepOrder = false) {
  * sentences: frases de las que salen las preguntas; vocab: vocabulario para distractores y explicaciones;
  * kanjiOK: kanji permitidos; prefer: kanji que conviene que aparezcan (los nuevos del nivel); lookalike: kanji parecidos.
  */
-function makeGen({ sentences, vocab, ctxVocab = vocab, kanjiOK, prefer = null, lookalike }) {
+export function makeGen({ sentences, vocab, ctxVocab = vocab, kanjiOK, prefer = null, lookalike }) {
   const kanjiVocab = vocab.filter(v => hasKanji(v.w) && !/[a-zA-Zァ-ヶ]/.test(v.w) && v.t !== 'exp');
   const vocabByPlain = new Map(vocab.map(v => [plain(v.w), v]));
   const okWord = w => [...plain(w)].every(c => !hasKanji(c) || kanjiOK.has(c));
@@ -280,7 +282,7 @@ function paraphraseQs(bank, aiItems, n) {
 }
 
 // 聴解: las opciones se barajan; si se escuchan, el audio usa el orden nuevo.
-function listeningQ(l) {
+export function listeningQ(l) {
   const { options, answer } = shuffled(l.options, l.answer);
   const lis = { ...l, options, answer };
   return { section: 3, part: l.type, instr: l.context, listening: lis, stem: `<span class="jp">${ruby(l.q)}</span>`,
@@ -426,7 +428,7 @@ function usageQs(bank, n) {
       options: options.map(o => ruby(o)), answer, explain: esc(u.es) };
   });
 }
-function grammarQs(bank, n) {
+export function grammarQs(bank, n) {
   return sample(bank, n).map(p => {
     const { options, answer } = shuffled(p.options);
     return { section: 2, part: '文法形式の判断', instr: '¿Qué va en （　）?', stem: big(ruby(p.s)), options: options.map(o => ruby(o)), answer, explain: `${ruby(p.s.replace(/（\s*）|（　+）/, p.options[0]))}<br>${esc(p.es)}` };
@@ -441,7 +443,7 @@ function textGrammarQs(bank) {
       stem: `<span class="jp">（${nums[i]}）</span>`, options: options.map(o => ruby(o)), answer, explain: '' };
   });
 }
-function readQs(part, instr, passages) {
+export function readQs(part, instr, passages) {
   return passages.flatMap(p => p.questions.map((q, i) => {
     const { options, answer } = shuffled(q.options, q.answer, q.keepOrder);
     return { section: 2, reading: true, part, instr, passage: i === 0 ? p.text : null, passageRef: p.id,
@@ -455,7 +457,7 @@ function listeningQs(bank, counts) {
 // ---------- Examen ----------
 export function renderExam(level) {
   const cfg = EXAMS[level];
-  if (!cfg) { location.replace('#/examenes'); return; }
+  if (!cfg || state.settings.lang !== 'ja') { location.replace('#/examenes'); return; }
   const el = app();
   const here = `#/examen/${level}`;
   if (sessionStorage.getItem('kotoba:aiParaphrase') === '1' && aiReady()) {

@@ -16,6 +16,7 @@ import { renderKanjiExam } from './views/kanji-exam.js';
 import { renderSpeakHome } from './views/speak.js';
 import { renderEnglishSection } from './views/english.js';
 import { renderEnExam } from './views/exam-en.js';
+import { renderPlacement, renderPlacementTest } from './views/placement.js';
 import { course } from '../data/courses.js';
 
 const routes = [
@@ -45,6 +46,8 @@ const routes = [
   [/^\/kanji\/practica\/(\w+)$/, renderKanjiPractice, 'curso'],
   [/^\/kanji\/(.)$/u, renderKanjiDetail, 'curso'],
   [/^\/hablar$/, renderSpeakHome, 'home'],
+  [/^\/nivel$/, renderPlacement, 'curso'],
+  [/^\/nivel\/test$/, renderPlacementTest, 'curso'],
   [/^\/examen-en\/(\w+)$/, renderEnExam, 'examenes'],
   [/^\/ingles\/(\w+)(?:\/([\w-]+))?$/, renderEnglishSection, 'curso'],
 ];
@@ -56,6 +59,8 @@ function router() {
   for (const [re, fn, tab] of routes) {
     const m = path.match(re);
     if (m) {
+      // Kana y kanji solo existen en japonés.
+      if (state.settings.lang !== 'ja' && /^\/(kana|kanji|examen\/kanji)/.test(path)) { location.replace('#/curso'); return; }
       document.querySelectorAll('.tabbar a').forEach(a => a.classList.toggle('active', a.dataset.tab === tab));
       // Un idioma sin contenido todavía: se muestra un aviso en vez de pantallas vacías.
       const c = course(state.settings.lang);

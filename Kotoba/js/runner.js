@@ -3,6 +3,7 @@
 import { esc } from './util.js';
 import { review, Grade } from './srs.js';
 import { speak } from './tts.js';
+import { state } from './store.js';
 
 /**
  * @param {HTMLElement} root
@@ -97,5 +98,9 @@ export function runSession(root, items, opts = {}) {
   show();
 }
 
-const PRAISE = ['¡Correcto!', '¡Muy bien!', '¡Perfecto!', 'いいね！', 'すごい！', '¡Eso es!'];
-function pickPraise() { return PRAISE[Math.floor(Math.random() * PRAISE.length)]; }
+const PRAISE = ['¡Correcto!', '¡Muy bien!', '¡Perfecto!', '¡Eso es!'];
+const PRAISE_LANG = { ja: ['いいね！', 'すごい！'], en: ['Well done!', 'Brilliant!'] };
+function pickPraise() {
+  const all = [...PRAISE, ...(PRAISE_LANG[state.settings.lang] || [])];
+  return all[Math.floor(Math.random() * all.length)];
+}

@@ -243,3 +243,6 @@ label.field > span { display: block; font-weight: 600; margin-bottom: 4px; }
 .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 .chip.active .muted { color: rgba(255,255,255,.85); }
 .chip:disabled { opacity: .5; cursor: default; }
+
+/* Botones redondos que son enlaces (salir de la prueba de nivel y de Hablar) */
+a.icon-btn { display: inline-grid; place-items: center; text-decoration: none; color: inherit; }

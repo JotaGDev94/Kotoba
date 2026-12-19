@@ -8,6 +8,7 @@ import { ruby, esc, shuffle, sample } from '../util.js';
 import * as X from '../exercises.js';
 import { kanjiProgress } from './kanji.js';
 import { englishBlock } from './english.js';
+import { placementCard } from './placement-card.js';
 
 const app = () => document.getElementById('app');
 const lessonKey = (unit, l) => `${unit.lang}:${unit.id}:${l.key}`;
@@ -18,9 +19,11 @@ export function unitProgress(unit) {
   return { done, total: ls.length, complete: !!state.lessons[`${unit.lang}:${unit.id}:test`]?.passed };
 }
 
-/** Siguiente lección recomendada (la primera sin hacer). */
+/** Siguiente lección recomendada: la primera sin hacer desde la unidad que aconsejó la prueba de nivel (si la hay). */
 export function nextLesson(lang) {
-  for (const lvl of course(lang).levels) for (const u of lvl.units) {
+  const units = course(lang).levels.flatMap(l => l.units);
+  const from = Math.max(0, units.findIndex(u => u.id === state.placement?.[lang]?.start));
+  for (const u of [...units.slice(from), ...units.slice(0, from)]) {
     const ls = lessonsOf(u);
     const l = ls.find(l => !state.lessons[lessonKey(u, l)]);
     if (l) return { unit: u, lesson: l, index: ls.indexOf(l) };
@@ -37,7 +40,7 @@ export function kanaProgress(script) {
 // Nivel elegido en el selector (preferencia de este navegador; si no hay, el nivel en el que vas).
 const courseLevelKey = lang => `kotoba:courseLevel:${lang}`;
 const courseLevelMem = {};   // por si localStorage no está disponible (modo privado)
-function setCourseLevel(lang, id) { courseLevelMem[lang] = id; try { localStorage.setItem(courseLevelKey(lang), id); } catch {} }
+export function setCourseLevel(lang, id) { courseLevelMem[lang] = id; try { localStorage.setItem(courseLevelKey(lang), id); } catch {} }
 function currentCourseLevel(lang) {
   const levels = course(lang).levels.filter(l => l.available);
   let v = courseLevelMem[lang] || null;
@@ -57,6 +60,7 @@ export function renderCourse() {
     <h1>${c.flag} ${esc(c.name)} <span class="muted jp" style="font-size:1rem">${esc(c.native)}</span></h1>
     <p class="muted">Sigue el orden recomendado, pero puedes abrir cualquier unidad cuando quieras: no hay nada bloqueado.</p>
     <a class="card unit" href="#/diccionario"><div class="num">📖</div><div><div class="title">Diccionario</div><div class="small muted">Busca cualquier palabra del curso</div></div></a>
+    ${placementCard(lang)}
     ${lang === 'ja' ? kanaBlock() : lang === 'en' ? englishBlock() : ''}
     <div class="level-tabs" role="tablist" style="margin-top:18px">
       ${c.levels.map(lvl => `<button class="chip ${lvl.id === sel ? 'active' : ''}" role="tab" aria-selected="${lvl.id === sel}" data-level="${lvl.id}" ${lvl.available ? '' : 'disabled title="Próximamente"'}>${lvl.id} <span class="small muted">${esc(lvl.exam)}</span></button>`).join('')}

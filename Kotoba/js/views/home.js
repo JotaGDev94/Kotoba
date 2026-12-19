@@ -2,6 +2,7 @@
 import { state, today, currentStreak } from '../store.js';
 import { stats } from '../srs.js';
 import { nextLesson, kanaProgress } from './course.js';
+import { placementCard } from './placement-card.js';
 import { course } from '../../data/courses.js';
 import { esc, todayKey } from '../util.js';
 import { hasVoice } from '../tts.js';
@@ -33,7 +34,8 @@ export function renderHome() {
         <div class="small muted" style="margin-top:6px">${pct >= 100 ? '✅ ¡Objetivo cumplido! Puedes seguir todo lo que quieras.' : 'Sin límites: es solo una referencia.'}</div></div>
     </div>
     ${lang === 'en' && !hasVoice('en') ? `<div class="card soft small">🔇 Tu dispositivo no tiene voz en inglés instalada. En Windows: Configuración → Hora e idioma → Voz → Agregar voces → English (United Kingdom).</div>` : ''}
-    ${lang === 'ja' && hira.learned < hira.total ? `
+    ${placementCard(lang, { onlyNew: true })}
+    ${lang === 'ja' && !state.placement?.ja?.start && hira.learned < hira.total ? `
       <a class="card unit" href="#/kana/hiragana"><div class="num">あ</div><div style="flex:1"><div class="title">Aprende hiragana</div><div class="small muted">Recomendado antes de empezar las unidades · ${hira.learned}/${hira.total}</div></div><span class="btn small primary">Practicar</span></a>` : ''}
     ${nl ? `
       <a class="card unit" href="#/leccion/${nl.unit.id}/${nl.index}"><div class="num">${nl.unit.icon}</div>

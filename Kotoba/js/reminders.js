@@ -14,7 +14,7 @@ export function setupReminders() {
   const at = new Date(now); at.setHours(hh, mm, 0, 0);
   if (at <= now) at.setDate(at.getDate() + 1);
   timer = setTimeout(async () => {
-    if (today().xp === 0) await notify('¡Hora de practicar! 日本語', 'Una lección corta o un repaso mantiene tu racha.');
+    if (today().xp === 0) await notify(`¡Hora de practicar! ${state.settings.lang === 'ja' ? '日本語' : 'English'}`, 'Una lección corta o un repaso mantiene tu racha.');
     setupReminders();
   }, at - now);
 }

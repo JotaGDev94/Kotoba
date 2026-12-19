@@ -64,7 +64,7 @@ const FURIGANA_RULE = 'Escribe el japonés con kanji de nivel N5 y pon la lectur
 const PROFILES = {
   ja: { name: 'japonés', native: 'un japonés', teacher: 'profesor nativo de japonés', level: 'A1 (JLPT N5)', rule: FURIGANA_RULE,
     register: 'registro (です/ます frente a informal)' },
-  en: { name: 'inglés', native: 'un británico', teacher: 'profesor nativo de inglés británico', level: 'A1 (MCER, camino al A2 Key de Cambridge)',
+  en: { name: 'inglés', native: 'un británico', teacher: 'profesor nativo de inglés británico', level: 'A1-A2 (MCER, camino al A2 Key de Cambridge)',
     rule: 'Usa inglés británico natural y actual (ortografía británica: colour, centre; vocabulario británico: flat, lift, mobile). Si una palabra es distinta en inglés americano, puedes mencionarlo en la explicación. Nada de corchetes ni transcripciones.',
     register: 'registro (formal, neutro o coloquial) y diferencias británico/americano' },
 };
@@ -96,7 +96,7 @@ export async function generateExercises(unit, n = 8) {
   };
   const p = P();
   const system = state.settings.lang === 'en'
-    ? `Eres un ${p.teacher} que prepara ejercicios para hispanohablantes de nivel ${p.level}.
+    ? `Eres un ${p.teacher} que prepara ejercicios para hispanohablantes de nivel ${unit.level || p.level} (MCER).
 Crea frases naturales que un británico diría de verdad en su día a día (tiendas, trabajo, amigos, transporte), no frases artificiales de libro.
 ${p.rule}
 Cada ejercicio tiene exactamente 4 opciones y una sola correcta. Varía la posición de la respuesta correcta.

@@ -1,5 +1,5 @@
 // Service worker: guarda la app para usarla sin conexión (la IA sí necesita internet).
-const CACHE = 'kotoba-v14';
+const CACHE = 'kotoba-v16';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'css/styles.css',
   'js/app.js', 'js/util.js', 'js/store.js', 'js/srs.js', 'js/tts.js', 'js/ai.js', 'js/exercises.js',
@@ -18,7 +18,9 @@ const FILES = [
   'data/ja/kanji-n1.js', 'data/ja/kanji-strokes-n1.js', 'data/ja/exam-n1.js',
   // Inglés
   'js/views/english.js', 'js/views/exam-en.js',
-  'data/en/units-a1-a.js', 'data/en/units-a1-b.js', 'data/en/units-a1-c.js', 'data/en/units-a1-d.js', 'data/en/extras.js', 'data/en/exam-a1.js',
+  'data/en/units-a1-a.js', 'data/en/units-a1-b.js', 'data/en/units-a1-c.js', 'data/en/units-a1-d.js', 'data/en/helpers.js', 'data/en/units-a2-a.js', 'data/en/units-a2-b.js', 'data/en/units-a2-c.js', 'data/en/units-a2-d.js', 'data/en/exam-a2.js', 'data/en/extras.js', 'data/en/exam-a1.js',
+  // Prueba de nivel
+  'js/views/placement.js', 'js/views/placement-card.js', 'data/ja/placement.js', 'data/en/placement.js',
 ];
 
 self.addEventListener('install', e => {

@@ -21,13 +21,13 @@ export function renderSettings() {
       <label class="field"><span>Objetivo diario (XP): <b id="goalV">${s.dailyGoal}</b></span><input type="range" id="goal" min="10" max="300" step="10" value="${s.dailyGoal}"></label>
       <p class="small muted">Una lección da unos 20–40 XP. El objetivo es solo orientativo: nunca se bloquea nada.</p>
       <label class="field"><span>Máximo de tarjetas por sesión de repaso</span><input class="text" type="number" id="rlimit" min="10" max="500" value="${s.reviewLimit}"></label>
-      <label class="field"><span>Exigencia al corregir los trazos de kanji</span><select id="strokeLvl">
+      <label class="field ${s.lang === 'ja' ? '' : 'hidden'}"><span>Exigencia al corregir los trazos de kanji</span><select id="strokeLvl">
         ${[['lenient', 'Indulgente — solo orden y dirección'], ['normal', 'Normal — orden, dirección y forma aproximada (recomendado)'], ['strict', 'Estricto — también posición y proporciones']]
           .map(([v, l]) => `<option value="${v}" ${v === s.strokeLevel ? 'selected' : ''}>${l}</option>`).join('')}
       </select></label>
       <label class="switch"><input type="checkbox" id="speakEx" ${s.speakExercises ? 'checked' : ''}> Ejercicios de hablar (repetir frases en voz alta) en lecciones y repaso</label>
       <p class="small muted">Usa el micrófono y el reconocimiento de voz del navegador (Chrome o Edge, con internet). En cada ejercicio puedes pulsar «Ahora no puedo hablar».</p>
-      <label class="switch"><input type="checkbox" id="furi"${s.furigana ? 'checked' : ''}> Mostrar furigana (lectura sobre los kanji)</label>
+      <label class="switch ${s.lang === 'ja' ? '' : 'hidden'}"><input type="checkbox" id="furi"${s.furigana ? 'checked' : ''}> Mostrar furigana (lectura sobre los kanji)</label>
       <label class="switch"><input type="checkbox" id="rem" ${s.reminders ? 'checked' : ''}> Recordatorio diario</label>
       <label class="field"><span>Hora del recordatorio</span><input class="text" type="time" id="remT" value="${s.reminderTime}"></label>
       <p class="small muted">El aviso llega si la app (o la pestaña) está abierta o instalada y en segundo plano. Si no has practicado ese día, verás también un aviso al abrirla.</p>
@@ -62,6 +62,7 @@ export function renderSettings() {
   q('theme').value = s.theme;
   const bind = (id, ev, fn) => q(id).addEventListener(ev, e => { fn(e.target); save(); });
   bind('lang', 'change', t => { s.lang = t.value; if (!COURSES[t.value].levels.some(l => l.available)) toast('Este idioma aún no tiene contenido. Se añadirá pronto.'); });
+  q('lang').addEventListener('change', () => renderSettings());   // voces y ajustes propios del idioma nuevo
   bind('goal', 'input', t => { s.dailyGoal = +t.value; q('goalV').textContent = t.value; });
   bind('rlimit', 'change', t => { s.reviewLimit = Math.max(10, +t.value || 100); });
   bind('strokeLvl', 'change', t => { s.strokeLevel = t.value; });
