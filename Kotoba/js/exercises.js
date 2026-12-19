@@ -70,6 +70,19 @@ const EN_GROUPS = [
   ['myself', 'yourself', 'himself', 'themselves'],
   ['himself', 'herself', 'myself', 'themselves'],
   ['herself', 'himself', 'myself', 'themselves'],
+  // Desde el B1
+  ['had', 'was', 'did', 'were'],
+  ["hadn't", "haven't", "didn't", "wasn't"],
+  ['been', 'be', 'being', 'was'],
+  ['being', 'be', 'been', 'was'],
+  ['such', 'so', 'very', 'too'],
+  ['like', 'as', 'than', 'that'],
+  ['down', 'up', 'off', 'over'],
+  ['both', 'either', 'neither', 'every'],
+  ['neither', 'both', 'either', 'every'],
+  ['despite', 'although', 'because', 'however'],
+  ['whereas', 'despite', 'unless', 'because'],
+  ['without', 'unless', 'despite', 'with'],
 ];
 export function enFunctionWrongs(correct, lang) {
   // Las frases usan el apóstrofo tipográfico (’) y los grupos el recto ('): se busca con uno y se responde con el otro.

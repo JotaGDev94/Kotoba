@@ -1,4 +1,4 @@
-# Kotoba — Aprende idiomas (japonés A1 → C1, inglés A1 → A2)
+# Kotoba — Aprende idiomas (japonés A1 → C1, inglés A1 → B1)
 
 App web instalable (PWA) para aprender japonés e inglés con lecciones diarias, repaso espaciado y exámenes tipo JLPT y Cambridge. El idioma se cambia en Ajustes; cada idioma tiene su propio progreso de tarjetas.
 
@@ -36,7 +36,7 @@ Para usarla en el móvil hay que publicarla en un hosting estático (GitHub Page
 - **IA (Claude)** con tu clave de API: role-play, corrección de redacciones, preguntas al profesor y ejercicios nuevos.
 - **Audio** con la voz japonesa del sistema (en Windows: Configuración → Hora e idioma → Voz → Agregar voces → Japonés).
 
-### Inglés (A1 y A2)
+### Inglés (A1, A2 y B1)
 
 - **Inglés británico** con notas de inglés americano (🇺🇸 trousers/pants, jumper/sweater…); si escribes la forma americana se acepta y se avisa. Audio con voz en-GB (en Windows: Agregar voces → English (United Kingdom)).
 - **20 unidades A1** (`data/en/units-a1-*.js`): ~550 palabras con transcripción fonética (IPA), 60 puntos de gramática (to be, present simple y continuous, can, there is/are, was/were, past simple regular e irregular, going to, should, imperativo…), diálogos situados en Reino Unido y notas culturales de «cómo se dice de verdad». Mismos tipos de lección y ejercicios que en japonés (sin escritura de trazos); en las frases se pregunta por preposiciones, auxiliares y artículos.
@@ -44,6 +44,8 @@ Para usarla en el móvil hay que publicarla en un hosting estático (GitHub Page
 - **Simulacro A1 (formato tipo A2 Key)**: Reading & Use of English (avisos, textos, hueco con opciones y hueco abierto), Listening (diálogos cortos y frases) y, con clave de API, Writing (mensaje de 25+ palabras con tres puntos, corregido por la IA con nota sobre 10; menos de 25 palabras, máximo 5). 60 minutos (+15 con Writing), nota orientativa en porcentaje: cada parte pesa lo mismo, apto desde el 70 % y 50 % mínimo por parte. No equivale a una nota oficial de Cambridge. Banco en `data/en/exam-a1.js`; los huecos salen de frases del temario.
 - **20 unidades A2** (u21–u40, `data/en/units-a2-*.js`, con los atajos de `data/en/helpers.js`): ~550 palabras nuevas, 60 puntos de gramática (comparativos y superlativos, pasado continuo, presente perfecto, will, condicionales, obligación, used to, pasiva, relativas, preguntas indirectas…) y 180 frases.
 - **Simulacro A2 Key**: las 5 partes de Reading (30 preguntas) y las 5 de Listening (25), más las dos tareas de Writing (mensaje e historia) con clave de API. 70 minutos (+20 con Writing). Banco original en `data/en/exam-a2.js`.
+- **25 unidades B1** (u41–u65, `data/en/units-b1-*.js`): 675 palabras nuevas, 75 puntos de gramática (pluscuamperfecto, presente perfecto continuo, segundo y tercer condicional, wish, estilo indirecto, pasiva avanzada, have something done, deducciones, question tags, relativas con whose y entre comas, futuro continuo y perfecto…) y 225 frases.
+- **Simulacro B1 Preliminary**: las 6 partes de Reading (32 preguntas) y las 4 de Listening (25), más las dos tareas de Writing (correo y artículo o historia, unas 100 palabras cada una) con clave de API. 75 minutos (+45 con Writing). Banco original en `data/en/exam-b1.js`.
 - **Voces por personaje**: los diálogos de las lecciones y los audios de los simulacros (inglés y JLPT) usan una voz distinta para cada personaje, respetando hombre/mujer cuando el guion lo indica (F/M, W/M) y el nombre de la voz lo permite; si el sistema solo tiene una voz, cambia el tono.
 - La **IA** usa perfiles por idioma: role-play en situaciones británicas (pub, café, hotel…), redacción corregida «como lo diría un británico» y ejercicios nuevos del nivel de cada unidad.
 

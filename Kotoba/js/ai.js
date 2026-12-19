@@ -64,7 +64,7 @@ const FURIGANA_RULE = 'Escribe el japonés con kanji de nivel N5 y pon la lectur
 const PROFILES = {
   ja: { name: 'japonés', native: 'un japonés', teacher: 'profesor nativo de japonés', level: 'A1 (JLPT N5)', rule: FURIGANA_RULE,
     register: 'registro (です/ます frente a informal)' },
-  en: { name: 'inglés', native: 'un británico', teacher: 'profesor nativo de inglés británico', level: 'A1-A2 (MCER, camino al A2 Key de Cambridge)',
+  en: { name: 'inglés', native: 'un británico', teacher: 'profesor nativo de inglés británico', level: 'A1-B1 (MCER, camino al A2 Key y al B1 Preliminary de Cambridge)',
     rule: 'Usa inglés británico natural y actual (ortografía británica: colour, centre; vocabulario británico: flat, lift, mobile). Si una palabra es distinta en inglés americano, puedes mencionarlo en la explicación. Nada de corchetes ni transcripciones.',
     register: 'registro (formal, neutro o coloquial) y diferencias británico/americano' },
 };

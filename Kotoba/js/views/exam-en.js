@@ -1,4 +1,4 @@
-// Simulacros de inglés A1 y A2 con el formato del A2 Key de Cambridge (Reading, Listening y, con IA, Writing).
+// Simulacros de inglés (A1 y A2 con el formato del A2 Key y B1 con el del B1 Preliminary de Cambridge): Reading, Listening y, con IA, Writing.
 // No es un examen oficial: la nota es orientativa (porcentaje, apto desde el 70 %).
 import { state, save, addXp } from '../store.js';
 import { course } from '../../data/courses.js';
@@ -7,6 +7,10 @@ import {
   SIGNS_A2, MATCH_A2, READING_LONG_A2, CLOZE_A2, OPEN_A2, WRITING_MSG_A2, WRITING_STORY_A2,
   LISTENING_SHORT_A2, LISTENING_NOTES_A2, LISTENING_LONG_A2, LISTENING_GIST_A2, LISTENING_MATCH_A2,
 } from '../../data/en/exam-a2.js';
+import {
+  SIGNS_B1, MATCH_B1, READING_LONG_B1, GAPPED_B1, CLOZE_B1, OPEN_B1, WRITING_MSG_B1, WRITING_LONG_B1,
+  LISTENING_SHORT_B1, LISTENING_GIST_B1, LISTENING_NOTES_B1, LISTENING_LONG_B1,
+} from '../../data/en/exam-b1.js';
 import { enFunctionWrongs } from '../exercises.js';
 import { speak, speakSequence, speakDialogue } from '../tts.js';
 import { aiReady, correctWriting } from '../ai.js';
@@ -29,6 +33,14 @@ const EXAMS_EN = {
     reading: '30 preguntas en 5 partes: avisos, relacionar tres textos, un texto largo, huecos con opciones y huecos para escribir.',
     listening: '25 preguntas en 5 partes: diálogos cortos, completar notas, una conversación larga, idea general y relacionar',
     writing: 'un mensaje (25 palabras o más) y una historia a partir de tres escenas (35 o más)',
+  },
+  b1: {
+    id: 'b1', level: 'B1', title: 'Simulacro B1 Preliminary', minutes: 75, writingMinutes: 45, pass: 70, min: 50, build: opts => buildEnB1(opts),
+    papers: { 1: 'Reading', 2: 'Listening', 3: 'Writing' },
+    intro: 'Las mismas partes que el B1 Preliminary de Cambridge:',
+    reading: '32 preguntas en 6 partes: avisos, relacionar personas y textos, texto largo, frases que faltan, huecos con opciones y huecos para escribir.',
+    listening: '25 preguntas en 4 partes: diálogos cortos, idea general, completar notas y una entrevista',
+    writing: 'un correo y un artículo o historia de unas 100 palabras cada uno',
   },
 };
 // Sin contexto, a/the/some/any suelen admitir más de una respuesta: no se preguntan en los huecos.
@@ -175,10 +187,53 @@ export function buildEnA2({ writing = false } = {}) {
   ] : [];
   return [...r1, ...r2, ...r3, ...r4, ...r5, ...short(LISTENING_SHORT_A2, 'Part 1 · Diálogos cortos'), ...l2, ...l3, ...short(LISTENING_GIST_A2, 'Part 4 · Idea general'), ...l5, ...w];
 }
+
+// ---------- B1 Preliminary: 32 preguntas de Reading y 25 de Listening ----------
+export function buildEnB1({ writing = false } = {}) {
+  const scriptHtml = l => l.script.map(([w, t]) => `${esc(w)}: ${esc(t)}`).join('<br>');
+  const audio = l => `<details><summary>Ver lo que decía el audio</summary>${scriptHtml(l)}</details>`;
+  const mcq = (paper, part, instr, q, extra = {}) => {
+    const { options, answer } = shuffled(q.options);
+    return { paper, part, instr, stem: `<b>${esc(q.q)}</b>`, options: options.map(esc), answer, ...extra };
+  };
+  // Reading
+  const r1 = sample(SIGNS_B1, 5).map(s => mcq(1, 'Part 1 · Avisos y mensajes', '¿Qué dice el texto? Elige la respuesta correcta.', s,
+    { stem: `<div class="card soft" style="white-space:pre-wrap;font-weight:600">${esc(s.text)}</div>` }));
+  const m = pick(MATCH_B1);
+  const r2 = m.people.map(([, text], i) => ({ paper: 1, part: 'Part 2 · Relaciona personas y textos', instr: `${m.instr} Sobran tres.`, select: true, passageRef: m.id,
+    passage: i === 0 ? `${m.title}\n\n${m.texts.map(([t, x], k) => `${'ABCDEFGH'[k]}. ${t.toUpperCase()}\n${x}`).join('\n\n')}` : null, stem: esc(text), options: m.texts.map(x => esc(x[0])), answer: m.answers[i] }));
+  const l = pick(READING_LONG_B1);
+  const r3 = l.questions.map((q, i) => mcq(1, 'Part 3 · Texto largo', 'Lee el texto y responde.', q, { passageRef: l.id, passage: i === 0 ? `${l.title}\n\n${l.text}` : null }));
+  const g = pick(GAPPED_B1);
+  const order = shuffle(g.sentences.map((_, k) => k));
+  const r4 = [0, 1, 2, 3, 4].map(i => ({ paper: 1, part: 'Part 4 · Frases que faltan', instr: 'Elige la frase que va en cada hueco. Sobran tres.', select: true, lettersOnly: true, passageRef: g.id,
+    passage: i === 0 ? `${g.title}\n\n${numbered(g.text)}\n\n${order.map((k, n) => `${'ABCDEFGH'[n]}. ${g.sentences[k]}`).join('\n')}` : null,
+    stem: `<b>Hueco (${i + 1})</b>`, options: order.map(k => esc(g.sentences[k])), answer: order.indexOf(i) }));
+  const c = pick(CLOZE_B1);
+  const r5 = c.gaps.map((options, i) => mcq(1, 'Part 5 · Completa el texto', 'Elige la palabra correcta para cada hueco.', { options },
+    { passageRef: c.id, passage: i === 0 ? `${c.title}\n\n${numbered(c.text)}` : null, stem: `<b>Hueco (${i + 1})</b>`, explain: gapSentence(c.text, i + 1, c.gaps.map(x => x[0])) }));
+  const o = pick(OPEN_B1);
+  const r6 = o.gaps.map((accept, i) => ({ paper: 1, part: 'Part 6 · Escribe la palabra', instr: 'Escribe UNA palabra en cada hueco.', open: true, passageRef: o.id,
+    passage: i === 0 ? `${o.title}\n\n${numbered(o.text)}` : null, stem: `<b>Hueco (${i + 1})</b>`, accept, explain: gapSentence(o.text, i + 1, o.gaps.map(x => x[0])) }));
+  // Listening
+  const short = (bank, n, part) => sample(bank, n).map(x => mcq(2, part, 'Escucha y elige la respuesta correcta.', x, { context: x.context, script: x.script, question: x.q, explain: scriptHtml(x) }));
+  const n = pick(LISTENING_NOTES_B1), v = pick(LISTENING_LONG_B1);
+  const l3 = n.notes.map(([label, accept]) => ({ paper: 2, part: 'Part 3 · Completa las notas', instr: 'Escucha y completa la información.', open: true, placeholder: 'palabra, número o fecha',
+    group: n, stem: `<b>${esc(label)}</b>`, accept, explain: audio(n) }));
+  const l4 = v.questions.map(q => mcq(2, 'Part 4 · Entrevista', 'Escucha la entrevista y responde a las seis preguntas.', q, { group: v, explain: audio(v) }));
+  // Writing (opcional, corrige la IA)
+  const w = writing ? [
+    { ...pick(WRITING_MSG_B1), paper: 3, part: 'Part 1 · Correo electrónico', instr: 'Contesta en inglés usando los cuatro puntos. Unas 100 palabras.', writing: true, minWords: 80, b1: true },
+    { ...pick(WRITING_LONG_B1), paper: 3, part: 'Part 2 · Artículo o historia', instr: 'Escribe en inglés unas 100 palabras.', writing: true, minWords: 80, b1: true, free: true },
+  ] : [];
+  return [...r1, ...r2, ...r3, ...r4, ...r5, ...r6, ...short(LISTENING_SHORT_B1, 7, 'Part 1 · Diálogos cortos'), ...short(LISTENING_GIST_B1, 6, 'Part 2 · Idea general'), ...l3, ...l4, ...w];
+}
 function gapped(s, bi) {
   return `<div style="font-size:1.2rem">${s.tokens.map((t, i) => i === bi ? '<b>______</b>' : esc(t.t)).join(' ')}</div>`;
 }
-const writingPrompt = q => q.scenes
+const writingPrompt = q => q.b1
+  ? `${q.task} Include: ${q.points.join('; ')}. Write about 100 words. (Examen tipo B1 Preliminary, Writing: valora contenido, comunicación, organización y lengua; nivel B1.)`
+  : q.scenes
   ? `Look at the three scenes and write the story: ${q.scenes.map((s, k) => `${k + 1}) ${s}`).join(' ')} Write ${q.minWords} words or more. (Examen tipo A2 Key, Writing Part 7: valora que cuente las 3 escenas en orden, que se entienda y la corrección; nivel A2.)`
   : `${q.task} In your message: ${q.points.join('; ')}. Write ${q.minWords} words or more. (Examen tipo A2 Key, Writing Part 6: valora que responda a los 3 puntos, que se entienda y la corrección; nivel A1-A2.)`;
 
@@ -209,17 +264,17 @@ export function renderEnExam(id) {
         if (q.group && q.group.id !== lastGroup) { head += `<div class="card soft"><p class="small" style="margin-top:0">${esc(q.group.context)}</p><button class="btn small" data-play="${i}">▶️ Escuchar</button> <span class="small muted" data-plays="${i}"></span>${q.group.title ? `<p style="margin-bottom:0"><b>${esc(q.group.title)}</b></p>` : ''}</div>`; lastGroup = q.group.id; }
         if (q.writing) return `${head}<div class="card" data-q="${i}">
           <p><b>${esc(q.task)}</b></p>
-          ${q.scenes ? `<ol>${q.scenes.map(s => `<li style="margin:6px 0">${esc(s)}</li>`).join('')}</ol>` : `<p class="small">In your message:</p><ul class="small">${q.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`}
+          ${q.scenes ? `<ol>${q.scenes.map(s => `<li style="margin:6px 0">${esc(s)}</li>`).join('')}</ol>` : `<p class="small">${q.free ? 'Remember to:' : 'In your message:'}</p><ul class="small">${q.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`}
           <p class="small muted">Write ${q.minWords} words or more.</p>
-          <textarea class="text" data-write="${i}" rows="7" autocapitalize="sentences" spellcheck="false" placeholder="${q.scenes ? 'One day' : 'Hi'} …">${esc(answers[i] ?? '')}</textarea>
+          <textarea class="text" data-write="${i}" rows="7" autocapitalize="sentences" spellcheck="false" placeholder="${q.free ? '' : q.scenes ? 'One day …' : 'Hi …'}">${esc(answers[i] ?? '')}</textarea>
           <div class="small muted" data-wc>${words(answers[i])} palabras</div>
         </div>`;
         return `${head}<div class="card" data-q="${i}">
           <div class="row"><b>${i + 1}.</b> ${q.script || q.lines ? `<button class="btn small" data-play="${i}">▶️ Escuchar</button><span class="small muted" data-plays="${i}"></span>` : ''}${q.context ? `<span class="small muted">${esc(q.context)}</span>` : ''}</div>
           <div style="margin:8px 0">${q.stem}</div>
-          ${q.select ? `<select data-sel="${i}"><option value="">Elige…</option>${q.options.map((o, k) => `<option value="${k}" ${answers[i] === k ? 'selected' : ''}>${'ABCDEFGH'[k]}. ${o}</option>`).join('')}</select>`
+          ${q.select ? `<select data-sel="${i}"><option value="">Elige…</option>${q.options.map((o, k) => `<option value="${k}" ${answers[i] === k ? 'selected' : ''}>${'ABCDEFGH'[k]}${q.lettersOnly ? '' : `. ${o}`}</option>`).join('')}</select>`
             : q.open ? `<input class="text" data-open="${i}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${q.placeholder || 'una palabra'}" value="${esc(answers[i] ?? '')}">`
-            : `<div class="choices">${q.options.map((o, k) => `<button class="choice ${answers[i] === k ? 'selected' : ''}" data-a="${k}">${'ABC'[k]}. ${o}</button>`).join('')}</div>`}
+            : `<div class="choices">${q.options.map((o, k) => `<button class="choice ${answers[i] === k ? 'selected' : ''}" data-a="${k}">${'ABCD'[k]}. ${o}</button>`).join('')}</div>`}
         </div>`;
       }).join('')}
       <div class="footer-actions"><button class="btn primary block" id="nextPaper">${paper < nPapers ? 'Siguiente parte →' : 'Entregar examen'}</button></div>`;
