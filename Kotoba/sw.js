@@ -1,10 +1,10 @@
 // Service worker: guarda la app para usarla sin conexión (la IA sí necesita internet).
-const CACHE = 'kotoba-v20';
+const CACHE = 'kotoba-v21';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'css/styles.css',
   'js/app.js', 'js/util.js', 'js/store.js', 'js/srs.js', 'js/tts.js', 'js/ai.js', 'js/exercises.js',
   'js/runner.js', 'js/reminders.js', 'js/theme.js', 'js/speech.js', 'js/speak-ui.js', 'js/views/speak.js',
-  'js/views/home.js', 'js/views/course.js', 'js/views/review.js', 'js/views/exam.js', 'js/views/ai.js', 'js/views/settings.js',
+  'js/views/home.js', 'js/views/course.js', 'js/views/review.js', 'js/views/mixed.js', 'js/views/exam.js', 'js/views/ai.js', 'js/views/settings.js',
   'js/views/dictionary.js', 'js/views/kanji.js', 'js/views/kanji-exam.js', 'js/kanji-draw.js', 'js/stroke-check.js',
   'data/courses.js', 'data/ja/kana.js', 'data/ja/units-a.js', 'data/ja/units-b.js', 'data/ja/units-c.js', 'data/ja/units-d.js', 'data/ja/kanji-n5.js', 'data/ja/kanji-strokes.js',
   'data/ja/exam-n5.js',

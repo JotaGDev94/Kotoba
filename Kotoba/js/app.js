@@ -6,7 +6,8 @@ import { applyTheme } from './theme.js';
 import { setupReminders } from './reminders.js';
 import { renderHome } from './views/home.js';
 import { renderCourse, renderUnit, renderLesson, renderKana, renderKanaPractice } from './views/course.js';
-import { renderReviewHome, renderReviewSession, renderMistakes, renderMix, renderUnitReview } from './views/review.js';
+import { renderReviewHome, renderReviewSession, renderMistakes, renderUnitReview } from './views/review.js';
+import { renderMixed } from './views/mixed.js';
 import { renderExamsHome, renderExam, renderControl } from './views/exam.js';
 import { renderAiHome, renderAiPractice, renderChat, renderWriting, renderTeacher } from './views/ai.js';
 import { renderSettings } from './views/settings.js';
@@ -29,7 +30,7 @@ const routes = [
   [/^\/repaso$/, renderReviewHome, 'repaso'],
   [/^\/repaso\/sesion$/, renderReviewSession, 'repaso'],
   [/^\/repaso\/errores$/, renderMistakes, 'repaso'],
-  [/^\/repaso\/mezcla$/, renderMix, 'repaso'],
+  [/^\/repaso\/mezcla$/, renderMixed, 'repaso'],
   [/^\/repaso\/unidad\/(\w+)$/, renderUnitReview, 'repaso'],
   [/^\/examenes$/, renderExamsHome, 'examenes'],
   [/^\/examen\/(n[1-5])$/, renderExam, 'examenes'],

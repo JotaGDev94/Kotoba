@@ -1,6 +1,6 @@
 // Repaso: tarjetas pendientes (SRS), errores frecuentes y repaso libre por unidad.
 import { state, addXp } from '../store.js';
-import { dueCards, stats, cardsFor } from '../srs.js';
+import { dueCards, stats } from '../srs.js';
 import { runSession } from '../runner.js';
 import { exerciseForCard, vocabExercise, sentenceExercise, dialogueLineExercise } from '../exercises.js';
 import { kanaLookup } from './course.js';
@@ -25,10 +25,8 @@ export function renderReviewHome() {
       <div class="card stat"><div class="num">${mistakes}</div><div class="muted small">con fallos anteriores</div></div>
     </div>
     <a class="btn primary block" href="#/repaso/sesion" ${st.due ? '' : 'aria-disabled="true"'}>${st.due ? `🔁 Repasar ahora (${Math.min(st.due, state.settings.reviewLimit)})` : '✅ No tienes repasos pendientes'}</a>
-    <div class="grid grid-2" style="margin-top:12px">
-      <a class="btn block" href="#/repaso/errores">❗ Repasar mis errores</a>
-      <a class="btn block" href="#/repaso/mezcla">🎲 Repaso libre (mezcla)</a>
-    </div>
+    <a class="card unit" href="#/repaso/mezcla" style="margin-top:12px"><div class="num">🎲</div><div style="flex:1"><div class="title">Repaso mixto A1–C1</div><div class="small muted">Mezcla niveles y ejercicios: elige tú qué entra y cuántas preguntas</div></div></a>
+    <a class="btn block" href="#/repaso/errores">❗ Repasar mis errores</a>
     <h2>Repasar por unidad</h2>
     ${units.length ? units.map(u => `<a class="card unit" href="#/repaso/unidad/${u.id}"><div class="num">${u.icon}</div><div class="title">${esc(u.title)}</div></a>`).join('')
       : '<p class="muted">Cuando completes lecciones, aparecerán aquí para repasarlas.</p>'}`;
@@ -65,11 +63,6 @@ export function renderMistakes() {
   });
 }
 
-export function renderMix() {
-  const cards = sample(cardsFor(state.settings.lang), 20);
-  if (!cards.length) { location.hash = '#/repaso'; return; }
-  runSession(app(), itemsFromCards(cards), { srs: false, onQuit: () => location.hash = '#/repaso', onFinish: r => finishScreen(r.root, r) });
-}
 
 export function renderUnitReview(unitId) {
   const u = INDEX.units[`${state.settings.lang}:${unitId}`];

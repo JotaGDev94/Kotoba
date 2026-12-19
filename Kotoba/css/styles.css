@@ -246,3 +246,7 @@ label.field > span { display: block; font-weight: 600; margin-bottom: 4px; }
 
 /* Botones redondos que son enlaces (salir de la prueba de nivel y de Hablar) */
 a.icon-btn { display: inline-grid; place-items: center; text-decoration: none; color: inherit; }
+
+/* Repaso mixto: explicación gramatical plegada en la corrección */
+.mix-gram { margin-top: 10px; font-size: .95rem; color: var(--text); }
+.mix-gram summary { cursor: pointer; font-weight: 600; padding: 6px 0; }

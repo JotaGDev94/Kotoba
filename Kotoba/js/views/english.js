@@ -284,6 +284,14 @@ export function englishLookup(id) {
   return null;
 }
 registerCardLookup('x', englishLookup);
+/** Elementos de las secciones propias para el repaso mixto: { type, level, id }. */
+export const englishPools = () => [
+  ...PHRASAL.map(p => ({ type: 'pv', level: p[4], id: pvId(p) })),
+  ...FALSE_FRIENDS.map(f => ({ type: 'ff', level: f[5], id: ffId(f) })),
+  ...IRREGULAR.map(v => ({ type: 'irr', level: v[4], id: irrId(v) })),
+  ...QUESTION_TAGS.map(q => ({ type: 'st', level: q[4], id: qtId(q) })),
+  ...SMALL_TALK.map(s => ({ type: 'st', level: s[5], id: stId(s) })),
+];
 
 // ---------- Pantallas ----------
 const levelKey = 'kotoba:enExtrasLevel';
