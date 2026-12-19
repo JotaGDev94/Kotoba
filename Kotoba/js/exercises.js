@@ -83,6 +83,16 @@ const EN_GROUPS = [
   ['despite', 'although', 'because', 'however'],
   ['whereas', 'despite', 'unless', 'because'],
   ['without', 'unless', 'despite', 'with'],
+  // Desde el B2
+  ['always', 'ever', 'yet', 'already'],
+  ['otherwise', 'unless', 'although', 'despite'],
+  ['into', 'onto', 'off', 'at'],
+  ['every', 'all', 'both', 'many'],
+  // Desde el C1
+  ['through', 'along', 'into', 'off'],
+  ['between', 'among', 'through', 'since'],
+  ['above', 'below', 'under', 'behind'],
+  ['whether', 'that', 'what', 'unless'],
 ];
 export function enFunctionWrongs(correct, lang) {
   // Las frases usan el apóstrofo tipográfico (’) y los grupos el recto ('): se busca con uno y se responde con el otro.

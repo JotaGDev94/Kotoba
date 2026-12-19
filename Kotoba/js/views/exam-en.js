@@ -1,4 +1,4 @@
-// Simulacros de inglés (A1 y A2 con el formato del A2 Key y B1 con el del B1 Preliminary de Cambridge): Reading, Listening y, con IA, Writing.
+// Simulacros de inglés (A1 y A2 con el formato del A2 Key, B1 con el del B1 Preliminary, B2 con el del B2 First y C1 con el del C1 Advanced de Cambridge): Reading, Listening y, con IA, Writing.
 // No es un examen oficial: la nota es orientativa (porcentaje, apto desde el 70 %).
 import { state, save, addXp } from '../store.js';
 import { course } from '../../data/courses.js';
@@ -11,6 +11,14 @@ import {
   SIGNS_B1, MATCH_B1, READING_LONG_B1, GAPPED_B1, CLOZE_B1, OPEN_B1, WRITING_MSG_B1, WRITING_LONG_B1,
   LISTENING_SHORT_B1, LISTENING_GIST_B1, LISTENING_NOTES_B1, LISTENING_LONG_B1,
 } from '../../data/en/exam-b1.js';
+import {
+  CLOZE_B2, OPEN_B2, WORDFORM_B2, KWT_B2, READING_LONG_B2, GAPPED_B2, MULTI_B2, WRITING_ESSAY_B2, WRITING_CHOICE_B2,
+  LISTENING_SHORT_B2, LISTENING_NOTES_B2, LISTENING_MATCH_B2, LISTENING_LONG_B2,
+} from '../../data/en/exam-b2.js';
+import {
+  CLOZE_C1, OPEN_C1, WORDFORM_C1, KWT_C1, READING_LONG_C1, CROSS_C1, GAPPED_C1, MULTI_C1, WRITING_ESSAY_C1, WRITING_CHOICE_C1,
+  LISTENING_SHORT_C1, LISTENING_NOTES_C1, LISTENING_LONG_C1, LISTENING_MATCH_C1,
+} from '../../data/en/exam-c1.js';
 import { enFunctionWrongs } from '../exercises.js';
 import { speak, speakSequence, speakDialogue } from '../tts.js';
 import { aiReady, correctWriting } from '../ai.js';
@@ -41,6 +49,22 @@ const EXAMS_EN = {
     reading: '32 preguntas en 6 partes: avisos, relacionar personas y textos, texto largo, frases que faltan, huecos con opciones y huecos para escribir.',
     listening: '25 preguntas en 4 partes: diálogos cortos, idea general, completar notas y una entrevista',
     writing: 'un correo y un artículo o historia de unas 100 palabras cada uno',
+  },
+  b2: {
+    id: 'b2', level: 'B2', title: 'Simulacro B2 First', minutes: 115, writingMinutes: 80, pass: 60, min: 40, build: opts => buildEnB2(opts),
+    papers: { 1: 'Reading & Use of English', 2: 'Listening', 3: 'Writing' },
+    intro: 'Las mismas partes que el B2 First de Cambridge, con textos algo más cortos:',
+    reading: '52 preguntas en 7 partes: huecos con opciones, huecos para escribir, formación de palabras, transformaciones, texto largo, frases que faltan y relacionar.',
+    listening: '30 preguntas en 4 partes: extractos cortos, completar frases, relacionar a cinco personas y una entrevista',
+    writing: 'un “essay” y otro texto (reseña, artículo, carta, informe o correo) de 140 a 190 palabras cada uno',
+  },
+  c1: {
+    id: 'c1', level: 'C1', title: 'Simulacro C1 Advanced', minutes: 130, writingMinutes: 90, pass: 60, min: 40, build: opts => buildEnC1(opts),
+    papers: { 1: 'Reading & Use of English', 2: 'Listening', 3: 'Writing' },
+    intro: 'Las mismas partes que el C1 Advanced de Cambridge, con textos algo más cortos:',
+    reading: '56 preguntas en 8 partes: huecos con opciones, huecos para escribir, formación de palabras, transformaciones, texto largo, comparar opiniones, párrafos que faltan y relacionar.',
+    listening: '30 preguntas en 4 partes: tres extractos, completar frases, una entrevista y cinco personas con dos tareas a la vez',
+    writing: 'un “essay” y otro texto (propuesta, informe, reseña, carta o correo) de 220 a 260 palabras cada uno',
   },
 };
 // Sin contexto, a/the/some/any suelen admitir más de una respuesta: no se preguntan en los huecos.
@@ -228,14 +252,116 @@ export function buildEnB1({ writing = false } = {}) {
   ] : [];
   return [...r1, ...r2, ...r3, ...r4, ...r5, ...r6, ...short(LISTENING_SHORT_B1, 7, 'Part 1 · Diálogos cortos'), ...short(LISTENING_GIST_B1, 6, 'Part 2 · Idea general'), ...l3, ...l4, ...w];
 }
+
+// ---------- B2 First: 52 preguntas de Reading & Use of English y 30 de Listening ----------
+export function buildEnB2({ writing = false } = {}) {
+  const scriptHtml = l => l.script.map(([w, t]) => `${esc(w)}: ${esc(t)}`).join('<br>');
+  const audio = l => `<details><summary>Ver lo que decía el audio</summary>${scriptHtml(l)}</details>`;
+  const mcq = (paper, part, instr, q, extra = {}) => {
+    const { options, answer } = shuffled(q.options);
+    return { paper, part, instr, stem: `<b>${esc(q.q)}</b>`, options: options.map(esc), answer, ...extra };
+  };
+  // Huecos de un mismo texto: el texto va delante del primero y la frase resuelta, en la revisión.
+  const gapOf = (t, i, right) => ({ passageRef: t.id, passage: i === 0 ? `${t.title}\n\n${numbered(t.text)}` : null, explain: gapSentence(t.text, i + 1, right) });
+  const c = pick(CLOZE_B2), o = pick(OPEN_B2), f = pick(WORDFORM_B2), l = pick(READING_LONG_B2), g = pick(GAPPED_B2), m = pick(MULTI_B2);
+  const gapStem = i => `<b>Hueco (${i + 1})</b>`;
+  const r1 = c.gaps.map((options, i) => mcq(1, 'Part 1 · Huecos con opciones', 'Elige la palabra correcta para cada hueco.', { options },
+    { stem: gapStem(i), ...gapOf(c, i, c.gaps.map(x => x[0])) }));
+  const r2 = o.gaps.map((accept, i) => ({ paper: 1, part: 'Part 2 · Escribe la palabra', instr: 'Escribe UNA palabra en cada hueco.', open: true,
+    stem: gapStem(i), accept, ...gapOf(o, i, o.gaps.map(x => x[0])) }));
+  const r3 = f.gaps.map(([root, accept], i) => ({ paper: 1, part: 'Part 3 · Formación de palabras', instr: 'Transforma la palabra en mayúsculas para que encaje en el hueco.', open: true,
+    stem: `${gapStem(i)} <span class="badge">${esc(root)}</span>`, accept, ...gapOf(f, i, f.gaps.map(x => x[1][0])) }));
+  const r4 = sample(KWT_B2, 6).map(([first, key, second, accept]) => ({ paper: 1, part: 'Part 4 · Transformaciones', kwt: true, open: true, placeholder: 'de 2 a 5 palabras',
+    instr: 'Completa la segunda frase para que signifique lo mismo, con 2 a 5 palabras y usando la palabra clave sin cambiarla. Escribe solo lo que va en el hueco.',
+    stem: `${esc(first)}<div style="margin:6px 0"><span class="badge">${esc(key)}</span></div>${esc(second).replace('___', '<b>______</b>')}`, accept, explain: esc(second.replace('___', accept[0])) }));
+  const r5 = l.questions.map((q, i) => mcq(1, 'Part 5 · Texto largo', 'Lee el texto y responde.', q, { passageRef: l.id, passage: i === 0 ? `${l.title}\n\n${l.text}` : null }));
+  const order = shuffle(g.sentences.map((_, k) => k));
+  const r6 = [0, 1, 2, 3, 4, 5].map(i => ({ paper: 1, part: 'Part 6 · Frases que faltan', instr: 'Elige la frase que va en cada hueco. Sobra una.', select: true, lettersOnly: true, passageRef: g.id,
+    passage: i === 0 ? `${g.title}\n\n${numbered(g.text)}\n\n${order.map((k, n) => `${'ABCDEFGH'[n]}. ${g.sentences[k]}`).join('\n')}` : null,
+    stem: gapStem(i), options: order.map(k => esc(g.sentences[k])), answer: order.indexOf(i) }));
+  const r7 = m.questions.map(([q, a], i) => ({ paper: 1, part: 'Part 7 · Relaciona', instr: m.instr, select: true, passageRef: m.id,
+    passage: i === 0 ? `${m.title}\n\n${m.names.map((n, k) => `${'ABCD'[k]}. ${n.toUpperCase()}\n${m.texts[k]}`).join('\n\n')}` : null, stem: `<b>Which one… ${esc(q)}</b>`, options: m.names.map(esc), answer: a }));
+  // Listening
+  const l1 = sample(LISTENING_SHORT_B2, 8).map(x => mcq(2, 'Part 1 · Extractos cortos', 'Escucha y elige la respuesta correcta.', x, { context: x.context, script: x.script, question: x.q, explain: scriptHtml(x) }));
+  const n = pick(LISTENING_NOTES_B2), x = pick(LISTENING_MATCH_B2), v = pick(LISTENING_LONG_B2);
+  const l2 = n.notes.map(([label, accept]) => ({ paper: 2, part: 'Part 2 · Completa las frases', instr: 'Escucha y completa la información.', open: true, placeholder: 'palabra, expresión o número',
+    group: n, stem: `<b>${esc(label)}</b>`, accept, explain: audio(n) }));
+  const mo = shuffle(x.options.map((_, k) => k));
+  const l3 = x.people.map((p, i) => ({ paper: 2, part: 'Part 3 · Cinco personas', instr: 'Elige una opción para cada persona. Sobran tres.', select: true, group: x,
+    stem: `<b>${esc(p)}</b>`, options: mo.map(k => esc(x.options[k])), answer: mo.indexOf(x.answers[i]), explain: audio(x) }));
+  const l4 = v.questions.map(q => mcq(2, 'Part 4 · Entrevista', 'Escucha la entrevista y responde a las siete preguntas.', q, { group: v, explain: audio(v) }));
+  // Writing (opcional, corrige la IA)
+  const w = writing ? [
+    { ...pick(WRITING_ESSAY_B2), paper: 3, part: 'Part 1 · Essay', instr: 'Escribe en inglés un “essay” de 140 a 190 palabras que trate todos los puntos.', writing: true, minWords: 140, b2: true, free: true },
+    { ...pick(WRITING_CHOICE_B2), paper: 3, part: 'Part 2 · Otro tipo de texto', instr: 'Escribe en inglés entre 140 y 190 palabras con el estilo adecuado.', writing: true, minWords: 140, b2: true, free: true },
+  ] : [];
+  return [...r1, ...r2, ...r3, ...r4, ...r5, ...r6, ...r7, ...l1, ...l2, ...l3, ...l4, ...w];
+}
+
+// ---------- C1 Advanced: 56 preguntas de Reading & Use of English y 30 de Listening ----------
+export function buildEnC1({ writing = false } = {}) {
+  const scriptHtml = l => l.script.map(([w, t]) => `${esc(w)}: ${esc(t)}`).join('<br>');
+  const audio = l => `<details><summary>Ver lo que decía el audio</summary>${scriptHtml(l)}</details>`;
+  const mcq = (paper, part, instr, q, extra = {}) => {
+    const { options, answer } = shuffled(q.options);
+    return { paper, part, instr, stem: `<b>${esc(q.q)}</b>`, options: options.map(esc), answer, ...extra };
+  };
+  const gapOf = (t, i, right) => ({ passageRef: t.id, passage: i === 0 ? `${t.title}\n\n${numbered(t.text)}` : null, explain: gapSentence(t.text, i + 1, right) });
+  const gapStem = i => `<b>Hueco (${i + 1})</b>`;
+  // Cuatro textos con nombre (A-D): opiniones que comparar o reseñas que relacionar.
+  const four = (t, part, stem) => t.questions.map(([q, a], i) => ({ paper: 1, part, instr: t.instr, select: true, passageRef: t.id,
+    passage: i === 0 ? `${t.title}\n\n${t.names.map((n, k) => `${'ABCD'[k]}. ${n.toUpperCase()}\n${t.texts[k]}`).join('\n\n')}` : null, stem: `<b>${stem(esc(q))}</b>`, options: t.names.map(esc), answer: a }));
+  const c = pick(CLOZE_C1), o = pick(OPEN_C1), f = pick(WORDFORM_C1), l = pick(READING_LONG_C1), g = pick(GAPPED_C1);
+  const r1 = c.gaps.map((options, i) => mcq(1, 'Part 1 · Huecos con opciones', 'Elige la palabra correcta para cada hueco.', { options },
+    { stem: gapStem(i), ...gapOf(c, i, c.gaps.map(x => x[0])) }));
+  const r2 = o.gaps.map((accept, i) => ({ paper: 1, part: 'Part 2 · Escribe la palabra', instr: 'Escribe UNA palabra en cada hueco.', open: true,
+    stem: gapStem(i), accept, ...gapOf(o, i, o.gaps.map(x => x[0])) }));
+  const r3 = f.gaps.map(([root, accept], i) => ({ paper: 1, part: 'Part 3 · Formación de palabras', instr: 'Transforma la palabra en mayúsculas para que encaje en el hueco.', open: true,
+    stem: `${gapStem(i)} <span class="badge">${esc(root)}</span>`, accept, ...gapOf(f, i, f.gaps.map(x => x[1][0])) }));
+  const r4 = sample(KWT_C1, 6).map(([first, key, second, accept]) => ({ paper: 1, part: 'Part 4 · Transformaciones', kwt: true, open: true, placeholder: 'de 3 a 6 palabras',
+    instr: 'Completa la segunda frase para que signifique lo mismo, con 3 a 6 palabras y usando la palabra clave sin cambiarla. Escribe solo lo que va en el hueco.',
+    stem: `${esc(first)}<div style="margin:6px 0"><span class="badge">${esc(key)}</span></div>${esc(second).replace('___', '<b>______</b>')}`, accept, explain: esc(second.replace('___', accept[0])) }));
+  const r5 = l.questions.map((q, i) => mcq(1, 'Part 5 · Texto largo', 'Lee el texto y responde.', q, { passageRef: l.id, passage: i === 0 ? `${l.title}\n\n${l.text}` : null }));
+  const r6 = four(pick(CROSS_C1), 'Part 6 · Compara opiniones', q => q);
+  const order = shuffle(g.sentences.map((_, k) => k));
+  const r7 = [0, 1, 2, 3, 4, 5].map(i => ({ paper: 1, part: 'Part 7 · Párrafos que faltan', instr: 'Elige el párrafo que va en cada hueco. Sobra uno.', select: true, lettersOnly: true, passageRef: g.id,
+    passage: i === 0 ? `${g.title}\n\n${numbered(g.text)}\n\n———\n\n${order.map((k, n) => `${'ABCDEFGH'[n]}. ${g.sentences[k]}`).join('\n\n')}` : null,
+    stem: gapStem(i), options: order.map(k => esc(g.sentences[k])), answer: order.indexOf(i) }));
+  const r8 = four(pick(MULTI_C1), 'Part 8 · Relaciona', q => `Which one… ${q}`);
+  // Listening
+  const n = pick(LISTENING_NOTES_C1), v = pick(LISTENING_LONG_C1), x = pick(LISTENING_MATCH_C1);
+  const l1 = sample(LISTENING_SHORT_C1, 3).flatMap(s => s.questions.map(q => mcq(2, 'Part 1 · Tres extractos', 'Escucha cada extracto y responde a sus dos preguntas.', q, { group: s, explain: audio(s) })));
+  const l2 = n.notes.map(([label, accept]) => ({ paper: 2, part: 'Part 2 · Completa las frases', instr: 'Escucha y completa la información.', open: true, placeholder: 'palabra o expresión',
+    group: n, stem: `<b>${esc(label)}</b>`, accept, explain: audio(n) }));
+  const l3 = v.questions.map(q => mcq(2, 'Part 3 · Entrevista', 'Escucha la entrevista y responde a las seis preguntas.', q, { group: v, explain: audio(v) }));
+  const l4 = x.tasks.flatMap((t, k) => {
+    const mo = shuffle(t.options.map((_, j) => j));
+    return x.people.map((p, i) => ({ paper: 2, part: `Part 4 · Cinco personas, tarea ${k + 1}`, instr: `${k ? 'Es el mismo audio que en la tarea 1.' : 'Lee también la tarea 2 antes de escuchar: es el mismo audio.'} Sobran tres opciones.`, select: true, group: x,
+      stem: `<div class="small muted">${esc(t.title)}</div><b>${esc(p)}</b>`, options: mo.map(j => esc(t.options[j])), answer: mo.indexOf(t.answers[i]), explain: audio(x) }));
+  });
+  // Writing (opcional, corrige la IA)
+  const w = writing ? [
+    { ...pick(WRITING_ESSAY_C1), paper: 3, part: 'Part 1 · Essay', instr: 'Escribe en inglés un “essay” de 220 a 260 palabras: elige dos de los tres puntos y decide cuál pesa más.', writing: true, minWords: 220, c1: true, free: true, label: 'Notes:' },
+    { ...pick(WRITING_CHOICE_C1), paper: 3, part: 'Part 2 · Otro tipo de texto', instr: 'Escribe en inglés entre 220 y 260 palabras con el estilo adecuado.', writing: true, minWords: 220, c1: true, free: true },
+  ] : [];
+  return [...r1, ...r2, ...r3, ...r4, ...r5, ...r6, ...r7, ...r8, ...l1, ...l2, ...l3, ...l4, ...w];
+}
 function gapped(s, bi) {
   return `<div style="font-size:1.2rem">${s.tokens.map((t, i) => i === bi ? '<b>______</b>' : esc(t.t)).join(' ')}</div>`;
 }
-const writingPrompt = q => q.b1
+const writingPrompt = q => q.c1
+  ? `${q.task} ${q.label || 'Remember to:'} ${q.points.join('; ')}. Write 220-260 words. (Examen tipo C1 Advanced, Writing: valora contenido, adecuación al tipo de texto y registro, organización y lengua; nivel C1.)`
+  : q.b2
+  ? `${q.task} Remember to: ${q.points.join('; ')}. Write 140-190 words. (Examen tipo B2 First, Writing: valora contenido, adecuación al tipo de texto, organización y lengua; nivel B2.)`
+  : q.b1
   ? `${q.task} Include: ${q.points.join('; ')}. Write about 100 words. (Examen tipo B1 Preliminary, Writing: valora contenido, comunicación, organización y lengua; nivel B1.)`
   : q.scenes
   ? `Look at the three scenes and write the story: ${q.scenes.map((s, k) => `${k + 1}) ${s}`).join(' ')} Write ${q.minWords} words or more. (Examen tipo A2 Key, Writing Part 7: valora que cuente las 3 escenas en orden, que se entienda y la corrección; nivel A2.)`
   : `${q.task} In your message: ${q.points.join('; ')}. Write ${q.minWords} words or more. (Examen tipo A2 Key, Writing Part 6: valora que responda a los 3 puntos, que se entienda y la corrección; nivel A1-A2.)`;
+
+/** didn't → did not, I'm → i am… La 'd (had o would) queda como palabra suelta. */
+export const uncontract = t => t.replace(/can't/g, 'cannot').replace(/won't/g, 'will not').replace(/n't/g, ' not').replace(/can not/g, 'cannot')
+  .replace(/'m\b/g, ' am').replace(/'ve\b/g, ' have').replace(/'re\b/g, ' are').replace(/'ll\b/g, ' will').replace(/'d\b/g, ' d').replace(/\s+/g, ' ').trim();
 
 // ---------- Examen ----------
 export function renderEnExam(id) {
@@ -264,7 +390,7 @@ export function renderEnExam(id) {
         if (q.group && q.group.id !== lastGroup) { head += `<div class="card soft"><p class="small" style="margin-top:0">${esc(q.group.context)}</p><button class="btn small" data-play="${i}">▶️ Escuchar</button> <span class="small muted" data-plays="${i}"></span>${q.group.title ? `<p style="margin-bottom:0"><b>${esc(q.group.title)}</b></p>` : ''}</div>`; lastGroup = q.group.id; }
         if (q.writing) return `${head}<div class="card" data-q="${i}">
           <p><b>${esc(q.task)}</b></p>
-          ${q.scenes ? `<ol>${q.scenes.map(s => `<li style="margin:6px 0">${esc(s)}</li>`).join('')}</ol>` : `<p class="small">${q.free ? 'Remember to:' : 'In your message:'}</p><ul class="small">${q.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`}
+          ${q.scenes ? `<ol>${q.scenes.map(s => `<li style="margin:6px 0">${esc(s)}</li>`).join('')}</ol>` : `<p class="small">${q.free ? q.label || 'Remember to:' : 'In your message:'}</p><ul class="small">${q.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`}
           <p class="small muted">Write ${q.minWords} words or more.</p>
           <textarea class="text" data-write="${i}" rows="7" autocapitalize="sentences" spellcheck="false" placeholder="${q.free ? '' : q.scenes ? 'One day …' : 'Hi …'}">${esc(answers[i] ?? '')}</textarea>
           <div class="small muted" data-wc>${words(answers[i])} palabras</div>
@@ -328,7 +454,9 @@ export function renderEnExam(id) {
     timer = setInterval(upd, 1000);
   }
 
-  const isRight = (q, a) => q.open ? a != null && q.accept.some(x => normEn(x) === normEn(a)) : a === q.answer;
+  // En las transformaciones valen igual la forma contraída y la completa.
+  const key = (q, t) => q.kwt ? uncontract(normEn(t)) : normEn(t);
+  const isRight = (q, a) => q.open ? a != null && q.accept.some(x => key(q, x) === key(q, a)) : a === q.answer;
 
   async function finish() {
     if (finished) return;

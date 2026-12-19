@@ -229,7 +229,6 @@ export function renderPlacement() {
         <li><b>Punto de partida:</b> unas pocas preguntas más para encontrar tu unidad.</li>
       </ol>
       <p class="small muted">Suele tener entre 40 y 90 preguntas, según tu nivel. No hay tiempo límite y puedes parar y seguir otro día. Si no sabes una, pulsa «No lo sé»: adivinar te pondría en un nivel demasiado alto.</p>
-      ${lang === 'en' ? '<p class="small muted">La prueba mide hasta C1, pero el curso de inglés solo tiene por ahora las unidades de A1 a B1.</p>' : ''}
       <label class="switch"><input type="checkbox" id="plAudio" ${voice ? 'checked' : ''}> 🎧 Incluir audición${voice ? '' : ' (tu dispositivo no tiene voz para este idioma)'}</label>
       <div class="grid" style="gap:8px;margin-top:10px">
         <button class="btn ${pending ? '' : 'primary'} block" id="plGo">${pending ? 'Empezar una prueba nueva' : 'Empezar la prueba'}</button>

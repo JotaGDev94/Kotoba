@@ -54,6 +54,16 @@ import { EN_B1_B } from './en/units-b1-b.js';
 import { EN_B1_C } from './en/units-b1-c.js';
 import { EN_B1_D } from './en/units-b1-d.js';
 import { EN_B1_E } from './en/units-b1-e.js';
+import { EN_B2_A } from './en/units-b2-a.js';
+import { EN_B2_B } from './en/units-b2-b.js';
+import { EN_B2_C } from './en/units-b2-c.js';
+import { EN_B2_D } from './en/units-b2-d.js';
+import { EN_B2_E } from './en/units-b2-e.js';
+import { EN_C1_A } from './en/units-c1-a.js';
+import { EN_C1_B } from './en/units-c1-b.js';
+import { EN_C1_C } from './en/units-c1-c.js';
+import { EN_C1_D } from './en/units-c1-d.js';
+import { EN_C1_E } from './en/units-c1-e.js';
 
 export const COURSES = {
   ja: {
@@ -81,8 +91,8 @@ export const COURSES = {
       { id: 'A1', exam: 'A1', title: 'Principiante', available: true, units: [...EN_A1_A, ...EN_A1_B, ...EN_A1_C, ...EN_A1_D] },
       { id: 'A2', exam: 'A2 Key', title: 'Elemental', available: true, units: [...EN_A2_A, ...EN_A2_B, ...EN_A2_C, ...EN_A2_D] },
       { id: 'B1', exam: 'B1 Preliminary', title: 'Intermedio', available: true, units: [...EN_B1_A, ...EN_B1_B, ...EN_B1_C, ...EN_B1_D, ...EN_B1_E] },
-      { id: 'B2', exam: 'B2 First', title: 'Intermedio alto', available: false, units: [] },
-      { id: 'C1', exam: 'C1 Advanced', title: 'Avanzado', available: false, units: [] },
+      { id: 'B2', exam: 'B2 First', title: 'Intermedio alto', available: true, units: [...EN_B2_A, ...EN_B2_B, ...EN_B2_C, ...EN_B2_D, ...EN_B2_E] },
+      { id: 'C1', exam: 'C1 Advanced', title: 'Avanzado', available: true, units: [...EN_C1_A, ...EN_C1_B, ...EN_C1_C, ...EN_C1_D, ...EN_C1_E] },
     ],
   },
 };
