@@ -10,6 +10,18 @@ let lastUrl = null;           // solo se guarda la última grabación (se libera
 let player = null;
 const canRecord = () => !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
 
+// En Android (y en algunos otros equipos) el micrófono no se puede compartir: si se graba a la vez,
+// el reconocimiento de voz recibe silencio y siempre dice «No te he oído». Ahí se graba aparte.
+const SOLO_KEY = 'kotoba:micSolo';
+let soloMem = null;
+const isAndroid = /Android/i.test(navigator.userAgent);
+function micSolo() {
+  if (isAndroid || soloMem) return true;
+  try { return localStorage.getItem(SOLO_KEY) === '1'; } catch { return false; }
+}
+function setMicSolo() { soloMem = true; try { localStorage.setItem(SOLO_KEY, '1'); } catch {} }
+let suspect = false;   // falló «no te he oído» mientras se grababa: el próximo intento va sin grabar
+
 async function startRecording() {
   if (!canRecord()) return null;
   let stream;
@@ -57,6 +69,7 @@ export function mountSpeakPanel(el, o) {
       <button class="btn primary sp-mic" type="button" data-mic>🎙️ Hablar</button>
     </div>
     <div class="sp-live small muted" aria-live="polite"></div>
+    <div class="row sp-recbtn hidden"><button class="btn small" type="button" data-keep data-rec>⏺️ Grabarme</button><span class="small muted">para oírte y compararte con el modelo</span></div>
     <div class="row sp-rec hidden">
       <button class="btn small" type="button" data-keep data-mine>▶️ Mi voz</button>
       <button class="btn small" type="button" data-keep data-compare title="Primero la voz modelo y justo después la tuya">🔁 Modelo → yo</button>
@@ -67,6 +80,11 @@ export function mountSpeakPanel(el, o) {
   const recRow = $('.sp-rec');
   const recordOn = o.record !== false && canRecord();
   if (!canListen()) mic.textContent = recordOn ? '🎙️ Grabarme' : '🎙️ Hablar';
+  // Con reconocimiento pero sin poder grabar a la vez: botón aparte para grabarse.
+  const recBtn = $('[data-rec]');
+  const showRecBtn = () => { if (recordOn && canListen() && micSolo()) $('.sp-recbtn').classList.remove('hidden'); };
+  showRecBtn();
+  recBtn.addEventListener('click', () => { if (!busy) recordOnly(recBtn); });
   $('[data-mine]').addEventListener('click', () => playMine());
   $('[data-compare]').addEventListener('click', async () => { stopPlayback(); await speak(o.full); await new Promise(r => setTimeout(r, 300)); if (alive || el.isConnected) await playMine(); });
 
@@ -81,15 +99,16 @@ export function mountSpeakPanel(el, o) {
 
   // Sin reconocimiento de voz (Firefox, Safari…): al menos grabarse y compararse con el modelo.
   let manual = null;
-  async function recordOnly() {
-    if (manual) { const r = manual; manual = null; mic.classList.remove('listening'); mic.textContent = '🎙️ Grabarme otra vez'; live.textContent = ''; await keep(r); return; }
+  async function recordOnly(btn = mic) {
+    if (manual) { const r = manual; manual = null; btn.classList.remove('listening'); btn.textContent = btn === mic ? '🎙️ Grabarme otra vez' : '⏺️ Grabarme otra vez'; live.textContent = ''; if (btn !== mic) mic.disabled = false; await keep(r); return; }
     stopPlayback(); speechSynthesis?.cancel();
     manual = await startRecording();
-    if (!manual) { out.innerHTML = `<div class="feedback bad small">${esc(ERROR_MSG.unsupported)}</div>`; return; }
-    mic.classList.add('listening'); mic.textContent = '⏹️ Grabando… (parar)';
+    if (!manual) { out.innerHTML = `<div class="feedback bad small">${esc(btn === mic ? ERROR_MSG.unsupported : 'No se pudo usar el micrófono para grabar.')}</div>`; return; }
+    btn.classList.add('listening'); btn.textContent = '⏹️ Grabando… (parar)';
+    if (btn !== mic) mic.disabled = true;   // mientras se graba, el micro no está libre para el reconocimiento
     live.textContent = 'Habla ahora y pulsa parar al terminar.';
     const mine = manual;
-    setTimeout(() => { if (manual === mine) recordOnly(); }, 15000);
+    setTimeout(() => { if (manual === mine) recordOnly(btn); }, 15000);
   }
 
   const reveal = () => { $('.sp-target').classList.remove('sp-hidden'); $('[data-reveal]')?.remove(); };
@@ -103,7 +122,8 @@ export function mountSpeakPanel(el, o) {
     busy = true;
     speechSynthesis?.cancel(); stopPlayback();
     out.innerHTML = '';
-    const recorder = recordOn ? await startRecording() : null;   // a la vez que el reconocimiento
+    const together = recordOn && !micSolo() && !suspect;
+    const recorder = together ? await startRecording() : null;   // a la vez que el reconocimiento
     mic.classList.add('listening'); mic.textContent = '⏹️ Escuchando… (parar)';
     live.textContent = 'Habla ahora 🎙️';
     const { alts, error } = await listen({ onInterim: t => { live.textContent = `… ${t}`; } });
@@ -113,9 +133,14 @@ export function mountSpeakPanel(el, o) {
     mic.classList.remove('listening'); mic.textContent = '🎙️ Repetir';
     live.textContent = '';
     if (!alts.length) {
-      if (error !== 'aborted') out.innerHTML = `<div class="feedback bad small">${esc(ERROR_MSG[error] || ERROR_MSG['no-speech'])}</div>`;
+      // ¿Ha sido por grabar a la vez? Se prueba la siguiente vez sin grabar.
+      if (together && (!error || error === 'no-speech')) suspect = true;
+      else if (suspect && recordOn) suspect = false;   // tampoco sin grabar: era silencio de verdad
+      if (error !== 'aborted') out.innerHTML = `<div class="feedback bad small">${esc(ERROR_MSG[error] || ERROR_MSG['no-speech'])}${suspect ? '<div style="margin-top:4px">Vuelve a pulsar «Repetir»: esta vez dejaré el micrófono solo para escucharte.</div>' : ''}</div>`;
       return;
     }
+    // Sin grabar sí ha funcionado: este equipo no comparte el micro. Desde ahora, grabar va aparte.
+    if (suspect) { suspect = false; setMicSolo(); showRecBtn(); }
     attempt++;
     const r = compareSpeech(o.tokens, alts);
     const ok = new Set(r.pieces.filter((p, k) => r.marks[k]).map(p => p.i));

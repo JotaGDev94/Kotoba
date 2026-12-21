@@ -1,5 +1,5 @@
 // Service worker: guarda la app para usarla sin conexión (la IA sí necesita internet).
-const CACHE = 'kotoba-v21';
+const CACHE = 'kotoba-v22';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'css/styles.css',
   'js/app.js', 'js/util.js', 'js/store.js', 'js/srs.js', 'js/tts.js', 'js/ai.js', 'js/exercises.js',
