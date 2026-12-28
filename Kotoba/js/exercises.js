@@ -4,12 +4,14 @@ import { ruby, rubyHtml, plain, reading, esc, shuffle, sample, pick, normJa, nor
 import { allVocab, allSentences, INDEX, SPACED, joinTokens } from '../data/courses.js';
 
 const langOf = x => (x.id || '').split(':')[0] || state.settings.lang;
-/** ¿El elemento es de un idioma con palabras separadas por espacios (inglés)? */
+/** ¿El elemento es de un idioma con palabras separadas por espacios (inglés, francés)? */
 const isSpaced = x => !!SPACED[langOf(x)];
 import { speak } from './tts.js';
 import { state } from './store.js';
 import { canListen, roughTokens, PASS } from './speech.js';
 import { mountSpeakPanel } from './speak-ui.js';
+import { frWrongs, frVariants, frForms, frHasArticle, frTypeNote } from './french.js';
+import { langInfo } from './langs.js';
 
 const PARTICLES = ['は', 'が', 'を', 'に', 'で', 'へ', 'と', 'の', 'も', 'か', 'から', 'まで', 'より', 'ね', 'よ'];
 
@@ -94,6 +96,10 @@ const EN_GROUPS = [
   ['above', 'below', 'under', 'behind'],
   ['whether', 'that', 'what', 'unless'],
 ];
+/** Opciones falsas para una palabra gramatical, según el idioma. */
+export function functionWrongs(correct, lang) {
+  return (lang === 'fr' && frWrongs(correct)) || enFunctionWrongs(correct, lang);
+}
 export function enFunctionWrongs(correct, lang) {
   // Las frases usan el apóstrofo tipográfico (’) y los grupos el recto ('): se busca con uno y se responde con el otro.
   if (correct.includes('’')) return enFunctionWrongs(correct.replace(/’/g, "'"), lang).map(w => w.replace(/'/g, '’'));
@@ -207,7 +213,7 @@ export function vocabEs2Jp(v) {
   const { options, correctIndex } = mc(v, vocabDistractors(v), x => ruby(x.w));
   return {
     kind: 'vocab-es2jp', cardId: v.id, graded: true, answer: `${esc(v.es)} = ${ruby(v.w)}`, say: v.w,
-    render: mcRender({ prompt: `¿Cómo se dice en ${isSpaced(v) ? 'inglés' : 'japonés'}?`, main: `<div class="jp-big" style="font-family:inherit;font-size:1.6rem">${esc(v.es)}</div>`, options, correctIndex, jpOptions: true }),
+    render: mcRender({ prompt: `¿Cómo se dice en ${langInfo(langOf(v)).name}?`, main: `<div class="jp-big" style="font-family:inherit;font-size:1.6rem">${esc(v.es)}</div>`, options, correctIndex, jpOptions: true }),
   };
 }
 
@@ -225,22 +231,23 @@ function enForms(v) {
   return new Set([v.w, ...(v.us ? [v.us] : []), ...v.w.split('/')].flatMap(x => [normEn(x), strip(x)]));
 }
 function vocabTypeEn(v) {
+  const lang = langOf(v), info = langInfo(lang);
   return {
     kind: 'vocab-type', cardId: v.id, graded: true, answer: `${esc(v.w)}${v.ipa ? ` <span class="small muted">${esc(v.ipa)}</span>` : ''} = ${esc(v.es)}`, say: v.w,
     render(el, done) {
       el.innerHTML = `
-        <div class="prompt">Escribe en inglés</div>
+        <div class="prompt">Escribe en ${info.name}${lang === 'fr' && frHasArticle(v) ? ', con su artículo' : ''}</div>
         <div class="jp-big" style="font-family:inherit;font-size:1.5rem">${esc(v.es)}</div>
-        <form class="row"><input class="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="English…"><button class="btn primary">Comprobar</button></form>`;
+        <form class="row"><input class="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${info.word}"><button class="btn primary">Comprobar</button></form>`;
       const input = el.querySelector('input');
       input.focus();
       el.querySelector('form').addEventListener('submit', e => {
         e.preventDefault();
         const ans = normEn(input.value);
-        const ok = enForms(v).has(ans) || enForms(v).has(ans.replace(/^(to|a|an|the) /, ''));
+        const ok = lang === 'fr' ? frForms(v).has(ans) : enForms(v).has(ans) || enForms(v).has(ans.replace(/^(to|a|an|the) /, ''));
         input.disabled = true;
         el.querySelector('button').disabled = true;
-        done({ correct: ok, explain: ok && v.us && ans === normEn(v.us) ? `Correcto en inglés americano; en británico se dice «${v.w}».` : undefined });
+        done({ correct: ok, explain: lang === 'fr' ? frTypeNote(v, input.value, ok) : ok && v.us && ans === normEn(v.us) ? `Correcto en inglés americano; en británico se dice «${v.w}».` : undefined });
       });
     },
   };
@@ -319,7 +326,7 @@ export function sentenceParticle(s) {
   const bi = pick(idxs);
   const correct = s.tokens[bi].t;
   const en = isSpaced(s);
-  const wrongs = en ? enFunctionWrongs(correct, langOf(s)) : sample(PARTICLES.filter(p => p !== correct), 3);
+  const wrongs = en ? functionWrongs(correct, langOf(s)) : sample(PARTICLES.filter(p => p !== correct), 3);
   const { options, correctIndex } = mc(correct, wrongs);
   const gap = en ? '<span class="badge" style="font-size:1.1rem">____</span>' : '<span class="badge" style="font-size:1.1rem">（　）</span>';
   const shown = joinTokens(langOf(s), s.tokens.map((t, i) => i === bi ? gap : ruby(t.t)));
@@ -408,14 +415,15 @@ export function exampleExercise(ex, siblings) {
   if (ex.jp.includes('→')) {
     const [from, to] = ex.jp.split('→').map(x => x.trim());
     const wrong = siblings.filter(x => x.jp.includes('→') && x !== ex).map(x => x.jp.split('→')[1].trim());
-    const fake = SPACED[state.settings.lang] ? enVariants(to).slice(0, 3) : readingVariants(reading(to)).slice(0, 2);
-    const { options, correctIndex } = mc(to, uniqBy([...wrong, ...fake], x => reading(x)).filter(x => reading(x) !== reading(to)).slice(0, 3), x => ruby(x));
+    const fake = state.settings.lang === 'fr' ? frVariants(to) : SPACED[state.settings.lang] ? enVariants(to).slice(0, 3) : readingVariants(reading(to)).slice(0, 2);
+    // En francés van primero las terminaciones mal puestas: las otras palabras del punto se descartan solas.
+    const { options, correctIndex } = mc(to, uniqBy(state.settings.lang === 'fr' ? [...fake, ...shuffle(wrong)] : [...wrong, ...fake], x => reading(x)).filter(x => reading(x) !== reading(to)).slice(0, 3), x => ruby(x));
     return { kind: 'conj', graded: true, answer: `${ruby(from)} → ${ruby(to)}`, say: to,
       render: mcRender({ prompt: `${SPACED[state.settings.lang] ? 'Transforma' : 'Conjuga'}: ${esc(ex.es)}`, main: `<div class="jp-big">${ruby(from)} → ${SPACED[state.settings.lang] ? '?' : '？'}</div>`, options, correctIndex, jpOptions: !SPACED[state.settings.lang] }) };
   }
   const others = siblings.filter(x => x !== ex && !x.jp.includes('→'));
   const pool = others.length >= 3 ? others : [...others, ...sample(allSentences(state.settings.lang), 4).map(s => ({ jp: s.full, es: s.es }))];
-  const { options, correctIndex } = mc(ex, sample(pool.filter(x => x.es !== ex.es), 3), x => esc(x.es));
+  const { options, correctIndex } = mc(ex, sample(uniqBy(pool.filter(x => x.es !== ex.es), x => x.es), 3), x => esc(x.es));
   return { kind: 'example', graded: true, answer: `${ruby(ex.jp)}<br><span class="small">${esc(ex.es)}</span>`, say: ex.jp,
     render: mcRender({ prompt: '¿Qué significa?', main: `<div class="row"><div class="jp-big" style="font-size:1.5rem">${ruby(ex.jp)}</div>${sayBtn(ex.jp)}</div>`, options, correctIndex }) };
 }
@@ -486,14 +494,15 @@ export function kanaExercise(kana, all, script) {
   return Math.random() < 0.5 ? kanaRead(kana, all, script) : kanaPick(kana, all, script);
 }
 
-// Tarjetas de secciones extra (p. ej. inglés: en:x:…). Se registran desde su vista para evitar importaciones circulares.
+// Tarjetas de secciones extra (en:x:…, fr:x:…). Se registran desde su vista para evitar importaciones circulares.
 const EXTRA_LOOKUPS = {};
-export function registerCardLookup(type, fn) { EXTRA_LOOKUPS[type] = fn; }
+export function registerCardLookup(lang, type, fn) { EXTRA_LOOKUPS[`${lang}:${type}`] = fn; }
 
 /** Crea el ejercicio adecuado para una tarjeta del SRS. */
 export function exerciseForCard(card, kanaLookup, kanjiLookup) {
   const [lang, type] = card.id.split(':');
-  if (EXTRA_LOOKUPS[type]) return EXTRA_LOOKUPS[type](card.id);
+  const extra = EXTRA_LOOKUPS[`${lang}:${type}`];
+  if (extra) return extra(card.id);
   if (type === 'v') { const v = INDEX.vocab[card.id]; return v && vocabExercise(v); }
   if (type === 's') { const s = INDEX.sentences[card.id]; return s && sentenceExercise(s); }
   if (type === 'k' && kanaLookup) return kanaLookup(card.id);

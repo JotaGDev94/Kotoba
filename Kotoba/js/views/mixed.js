@@ -5,6 +5,7 @@ import { addCards, review, Grade } from '../srs.js';
 import { runSession } from '../runner.js';
 import * as X from '../exercises.js';
 import { englishPools, englishLookup } from './english.js';
+import { frenchPools, frenchLookup } from './french.js';
 import { kanjiLookup } from './kanji.js';
 import { KANJI_LEVELS, kanjiOfLevel } from '../../data/ja/kanji.js';
 import { course } from '../../data/courses.js';
@@ -18,15 +19,18 @@ const TYPES = {
   grammar: { name: 'Gramática', icon: '📘', weight: 3 },
   sentences: { name: 'Frases', icon: '💬', weight: 2 },
   dialogue: { name: 'Diálogos', icon: '🎧', weight: 1 },
-  kanji: { name: 'Kanji', icon: '漢', weight: 2, lang: 'ja' },
-  pv: { name: 'Phrasal verbs', icon: '🧩', weight: 2, lang: 'en' },
-  ff: { name: 'Falsos amigos', icon: '🎭', weight: 1, lang: 'en' },
-  irr: { name: 'Verbos irregulares', icon: '🔀', weight: 1, lang: 'en' },
-  st: { name: 'Small talk', icon: '☕', weight: 1, lang: 'en' },
+  kanji: { name: 'Kanji', icon: '漢', weight: 2, lang: ['ja'] },
+  pv: { name: 'Phrasal verbs', icon: '🧩', weight: 2, lang: ['en'] },
+  ff: { name: 'Falsos amigos', icon: '🎭', weight: 1, lang: ['en', 'fr'] },
+  irr: { name: 'Verbos irregulares', icon: '🔀', weight: 1, lang: ['en'] },
+  st: { name: 'Small talk', icon: '☕', weight: 1, lang: ['en'] },
+  vb: { name: 'Conjugación', icon: '🔀', weight: 2, lang: ['fr'] },
+  gen: { name: 'Género', icon: '⚥', weight: 1, lang: ['fr'] },
+  pol: { name: 'Cortesía', icon: '🎩', weight: 1, lang: ['fr'] },
 };
 const SIZES = [10, 20, 40];
 const JLPT = { n5: 'A1', n4: 'A2', n3: 'B1', n2: 'B2', n1: 'C1' };
-const typesFor = lang => Object.keys(TYPES).filter(t => !TYPES[t].lang || TYPES[t].lang === lang);
+const typesFor = lang => Object.keys(TYPES).filter(t => !TYPES[t].lang || TYPES[t].lang.includes(lang));
 const levelsFor = lang => course(lang).levels.filter(l => l.available).map(l => l.id);
 
 // ---------- Preferencias (fuera del progreso) ----------
@@ -69,6 +73,7 @@ function material(lang) {
     }
   }
   if (lang === 'en') for (const x of englishPools()) add(x.type, x.level, x.id, () => englishLookup(x.id));
+  if (lang === 'fr') for (const x of frenchPools()) add(x.type, x.level, x.id, () => frenchLookup(x.id));
   if (lang === 'ja') for (const K of KANJI_LEVELS) for (const x of kanjiOfLevel(K.id)) add('kanji', JLPT[K.id], `ja:j:${x.k}`, () => kanjiLookup(`ja:j:${x.k}`));
   return out;
 }

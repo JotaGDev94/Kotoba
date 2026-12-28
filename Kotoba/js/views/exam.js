@@ -27,6 +27,7 @@ import { aiReady, generateParaphrase } from '../ai.js';
 import { unitProgress } from './course.js';
 import { kanjiExamCard, bindKanjiExamCard } from './kanji-exam.js';
 import { enExamCards, bindEnExamCards } from './exam-en.js';
+import { frExamCards } from './exam-fr.js';
 import { placementCard } from './placement-card.js';
 
 const app = () => document.getElementById('app');
@@ -121,7 +122,7 @@ export function renderExamsHome() {
       <p class="small muted">Para aprobar: ${x.pass}/180 puntos en total, con un mínimo de ${x.scores.map(s => `${s.min}/${s.max} en ${s.label}`).join(', ')}. Tiempo: ${x.minutes} minutos.</p>
       <a class="btn primary" data-start="${x.id}">Empezar simulacro ${x.exam}</a>
     </div>`).join('')}
-    ${lang === 'ja' ? kanjiExamCard() : enExamCards()}
+    ${lang === 'ja' ? kanjiExamCard() : lang === 'fr' ? frExamCards() : enExamCards()}
     <h2>Controles de unidad</h2>
     <p class="small muted">Cada unidad termina con un control. Necesitas un 80% para darla por superada.</p>
     ${levels.map(l => `${levels.length > 1 ? `<h3>${l.id} · ${esc(l.exam)}</h3>` : ''}

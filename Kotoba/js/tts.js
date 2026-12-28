@@ -2,7 +2,7 @@
 import { state } from './store.js';
 import { reading } from './util.js';
 
-const LANG_CODES = { ja: 'ja-JP', en: 'en-GB' };   // inglés británico (base del curso)
+const LANG_CODES = { ja: 'ja-JP', en: 'en-GB', fr: 'fr-FR' };   // inglés británico y francés de Francia (base de los cursos)
 let voices = [];
 
 function loadVoices() { voices = speechSynthesis.getVoices(); }
@@ -51,14 +51,14 @@ export async function speakSequence(lines, opts) {
 
 // ---------- Diálogos con una voz por personaje ----------
 // Pistas de género por el nombre de la voz del sistema (Windows, Chrome, macOS…). “female” se comprueba antes que “male”.
-const FEMALE_VOICE = /female|zira|hazel|susan|sonia|libby|maisie|mia|kate|serena|samantha|victoria|karen|moira|tessa|fiona|haruka|ayumi|nanami|sayaka|kyoko|aoi|mayu|shiori|emily|bella|olivia|amy|jenny|aria/i;
-const MALE_VOICE = /\bmale|george|ryan|thomas|daniel|david|mark|ichiro|keita|naoki|otoya|alex|oliver|arthur|james|guy|brian|ethan|noah|eric|hattori|daichi/i;
+const FEMALE_VOICE = /female|zira|hazel|susan|sonia|libby|maisie|mia|kate|serena|samantha|victoria|karen|moira|tessa|fiona|haruka|ayumi|nanami|sayaka|kyoko|aoi|mayu|shiori|emily|bella|olivia|amy|jenny|aria|hortense|julie|denise|am[eé]lie|audrey|[eé]lo[iï]se|vivienne|brigitte|c[eé]line|coralie|jacqueline|jos[eé]phine|yvette|aur[eé]lie|marie/i;
+const MALE_VOICE = /\bmale|george|ryan|thomas|daniel|david|mark|ichiro|keita|naoki|otoya|alex|oliver|arthur|james|guy|brian|ethan|noah|eric|hattori|daichi|paul|henri|claude|r[eé]my|alain|j[eé]r[oô]me|maurice|yves|nicolas/i;
 export function voiceGender(v) { return FEMALE_VOICE.test(v.name) ? 'f' : MALE_VOICE.test(v.name) ? 'm' : null; }
 // Género del personaje según su etiqueta en el guion (F/M en los exámenes; W/Woman/Man en inglés).
 function speakerGender(who) {
   const w = String(who).trim();
-  if (/^(f|w\d?|woman|girl|mum|mother|mrs|ms|女|女の人|女性)$/i.test(w)) return 'f';
-  if (/^(m\d?|man|boy|dad|father|mr|男|男の人|男性)$/i.test(w)) return 'm';
+  if (/^(f\d?|femme|fille|m[eè]re|madame|mme|w\d?|woman|girl|mum|mother|mrs|ms|女|女の人|女性)$/i.test(w)) return 'f';
+  if (/^(m\d?|homme|gar[cç]on|p[eè]re|monsieur|serveur|vendeur|man|boy|dad|father|mr|男|男の人|男性)$/i.test(w)) return 'm';
   return null;
 }
 /** Asigna a un personaje una voz distinta de las ya usadas; si no quedan voces, cambia el tono. */

@@ -64,6 +64,10 @@ import { EN_C1_B } from './en/units-c1-b.js';
 import { EN_C1_C } from './en/units-c1-c.js';
 import { EN_C1_D } from './en/units-c1-d.js';
 import { EN_C1_E } from './en/units-c1-e.js';
+import { FR_A1_A } from './fr/units-a1-a.js';
+import { FR_A1_B } from './fr/units-a1-b.js';
+import { FR_A1_C } from './fr/units-a1-c.js';
+import { FR_A1_D } from './fr/units-a1-d.js';
 
 export const COURSES = {
   ja: {
@@ -95,20 +99,31 @@ export const COURSES = {
       { id: 'C1', exam: 'C1 Advanced', title: 'Avanzado', available: true, units: [...EN_C1_A, ...EN_C1_B, ...EN_C1_C, ...EN_C1_D, ...EN_C1_E] },
     ],
   },
+  fr: {
+    id: 'fr', name: 'Francés', native: 'Français', flag: '🇫🇷', exam: '',
+    levels: [
+      { id: 'A1', exam: 'DELF', title: 'Principiante', available: true, units: [...FR_A1_A, ...FR_A1_B, ...FR_A1_C, ...FR_A1_D] },
+      { id: 'A2', exam: 'DELF', title: 'Elemental', available: false, units: [] },
+      { id: 'B1', exam: 'DELF', title: 'Intermedio', available: false, units: [] },
+      { id: 'B2', exam: 'DELF', title: 'Intermedio alto', available: false, units: [] },
+      { id: 'C1', exam: 'DALF', title: 'Avanzado', available: false, units: [] },
+    ],
+  },
 };
 
 // Índices para buscar rápidamente vocabulario y frases por id.
 export const INDEX = { vocab: {}, sentences: {}, units: {} };
 
 // Idiomas que separan las palabras con espacios (al unir piezas de una frase).
-export const SPACED = { en: true };
-export const joinTokens = (lang, parts) => SPACED[lang] ? parts.join(' ') : parts.join('');
+export const SPACED = { en: true, fr: true };
+/** Une piezas. En francés, lo que acaba en apóstrofo va pegado a lo siguiente (l’ + ami). */
+export const joinTokens = (lang, parts) => lang === 'fr' ? parts.join(' ').replace(/’ /g, '’') : SPACED[lang] ? parts.join(' ') : parts.join('');
 
 for (const [lang, course] of Object.entries(COURSES)) {
   for (const level of course.levels) {
     for (const u of level.units) {
       u.lang = lang; u.level = level.id;
-      // En inglés los textos van en el campo `en`; el motor usa `jp` como “texto en el idioma estudiado”.
+      // En inglés y francés los textos van en el campo `en` o `fr`; el motor usa `jp` como “texto en el idioma estudiado”.
       if (lang !== 'ja') {
         u.jp ??= u[lang] || '';
         u.grammar.forEach(g => g.examples.forEach(ex => { ex.jp ??= ex[lang]; }));

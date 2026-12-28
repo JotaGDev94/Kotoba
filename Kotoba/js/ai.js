@@ -66,7 +66,12 @@ const PROFILES = {
     register: 'registro (です/ます frente a informal)' },
   en: { name: 'inglés', native: 'un británico', teacher: 'profesor nativo de inglés británico', level: 'A1-C1 (MCER, camino al A2 Key, B1 Preliminary, B2 First y C1 Advanced de Cambridge)',
     rule: 'Usa inglés británico natural y actual (ortografía británica: colour, centre; vocabulario británico: flat, lift, mobile). Si una palabra es distinta en inglés americano, puedes mencionarlo en la explicación. Nada de corchetes ni transcripciones.',
-    register: 'registro (formal, neutro o coloquial) y diferencias británico/americano' },
+    register: 'registro (formal, neutro o coloquial) y diferencias británico/americano',
+    phrase: 'frase inglesa', courtesy: '"Can I get…", "Cheers", "Sorry?", "Lovely"', errors: '"people is", "I have 20 years", omitir el sujeto, "the life is…"' },
+  fr: { name: 'francés', native: 'un francés', teacher: 'profesor nativo de francés de Francia', level: 'A1 (MCER, camino al DELF)',
+    rule: 'Usa francés de Francia natural y actual, con todos sus acentos. Si algo se dice distinto en Bélgica, Suiza o Quebec, puedes mencionarlo en la explicación. Nada de corchetes ni transcripciones.',
+    register: 'registro (tu o vous, formal o coloquial), género y concordancia',
+    phrase: 'frase francesa', courtesy: '"Bonjour", "Je vous en prie", "Bonne journée", "Ça marche"', errors: 'olvidar el partitivo, "je suis d\'accord avec toi" frente a calcos, género distinto al español, "j\'ai allé", omitir el sujeto' },
 };
 const P = () => PROFILES[state.settings.lang] || PROFILES.ja;
 
@@ -95,14 +100,14 @@ export async function generateExercises(unit, n = 8) {
     },
   };
   const p = P();
-  const system = state.settings.lang === 'en'
+  const system = state.settings.lang !== 'ja'
     ? `Eres un ${p.teacher} que prepara ejercicios para hispanohablantes de nivel ${unit.level || p.level} (MCER).
-Crea frases naturales que un británico diría de verdad en su día a día (tiendas, trabajo, amigos, transporte), no frases artificiales de libro.
+Crea frases naturales que ${p.native} diría de verdad en su día a día (tiendas, trabajo, amigos, transporte), no frases artificiales de libro.
 ${p.rule}
 Cada ejercicio tiene exactamente 4 opciones y una sola correcta. Varía la posición de la respuesta correcta.
-El campo "japanese" contiene la frase EN INGLÉS (el nombre del campo es histórico).
-Tipos: "translate" (frase inglesa en "japanese", opciones en español), "particle" (frase inglesa con un hueco escrito ( ) en "japanese", opciones = preposiciones, artículos o auxiliares en inglés), "grammar" (frase con ( ), opciones = formas verbales o gramaticales en inglés), "situation" (describe una situación en question_es, "japanese" vacío, opciones = frases en inglés, la correcta es la más natural).
-Aprovecha los errores típicos de hispanohablantes (falsos amigos, "people is", "I have 20 years", omitir el sujeto, "the life is…").
+El campo "japanese" contiene la frase EN ${p.name.toUpperCase()} (el nombre del campo es histórico).
+Tipos: "translate" (${p.phrase} en "japanese", opciones en español), "particle" (${p.phrase} con un hueco escrito ( ) en "japanese", opciones = preposiciones, artículos o auxiliares en ${p.name}), "grammar" (frase con ( ), opciones = formas verbales o gramaticales en ${p.name}), "situation" (describe una situación en question_es, "japanese" vacío, opciones = frases en ${p.name}, la correcta es la más natural).
+Aprovecha los errores típicos de hispanohablantes (falsos amigos, ${p.errors}).
 La explicación, en español, breve, dice por qué es correcta y si es formal o coloquial.`
     : `Eres un profesor nativo de japonés que prepara ejercicios para hispanohablantes de nivel A1 (JLPT N5).
 Crea frases naturales que un japonés diría de verdad en su día a día (tiendas, trabajo, amigos, transporte), no frases artificiales de libro.
@@ -191,7 +196,7 @@ export async function correctWriting(prompt, text) {
   const p = P();
   const system = `Eres un ${p.teacher}, amable pero exigente, que corrige redacciones de hispanohablantes de nivel ${p.level} como en una academia.
 ${p.rule} (aplícalo en "corrected" y "natural").
-Corrige gramática, ${state.settings.lang === 'en' ? 'preposiciones, artículos, orden de palabras, ortografía' : 'partículas'}, vocabulario, ${p.register} y naturalidad. Si algo es correcto pero suena a libro de texto, dilo y da la versión natural.`;
+Corrige gramática, ${state.settings.lang === 'ja' ? 'partículas' : 'preposiciones, artículos, orden de palabras, ortografía'}, vocabulario, ${p.register} y naturalidad. Si algo es correcto pero suena a libro de texto, dilo y da la versión natural.`;
   return askClaude({ system, messages: [{ role: 'user', content: `Tema: ${prompt}\n\nTexto del alumno:\n${text}` }], schema, effort: 'medium' });
 }
 
@@ -208,13 +213,13 @@ export async function chatTurn(scenario, history) {
     },
   };
   const p = P();
-  const system = state.settings.lang === 'en'
-    ? `Estás haciendo un role-play para que un hispanohablante de nivel ${p.level} practique inglés real.
+  const system = state.settings.lang !== 'ja'
+    ? `Estás haciendo un role-play para que un hispanohablante de nivel ${p.level} practique ${p.name} real.
 Escenario: ${scenario.prompt}
-Habla como lo haría un británico de verdad en esa situación (cortesía típica: "Can I get…", "Cheers", "Sorry?", "Lovely"), pero con frases cortas y vocabulario sencillo.
+Habla como lo haría ${p.native} de verdad en esa situación (cortesía típica: ${p.courtesy}), pero con frases cortas y vocabulario sencillo.
 Responde con 1–2 frases cada vez y haz avanzar la situación. ${p.rule}
-Si el alumno escribe en español, entiéndelo y respóndele igualmente en inglés.
-En "correction_es" corrige con amabilidad el último mensaje del alumno si tiene errores o suena poco natural (en español, citando el inglés correcto).`
+Si el alumno escribe en español, entiéndelo y respóndele igualmente en ${p.name}.
+En "correction_es" corrige con amabilidad el último mensaje del alumno si tiene errores o suena poco natural (en español, citando el ${p.name} correcto).`
     : `Estás haciendo un role-play para que un hispanohablante de nivel A1 (JLPT N5) practique japonés real.
 Escenario: ${scenario.prompt}
 Habla como lo haría un japonés de verdad en esa situación (si eres dependiente, usa el keigo típico de tienda; si eres un amigo, habla informal), pero con frases cortas y vocabulario sencillo.
@@ -242,7 +247,16 @@ export const SCENARIOS_EN = [
   { id: 'hotel', title: 'Check-in en un hotel', icon: '🏨', prompt: 'You are a receptionist at a hotel in Edinburgh. The student arrives to check in.' },
   { id: 'shop', title: 'Comprar ropa', icon: '👕', prompt: 'You are a shop assistant in a clothes shop on Oxford Street. The student wants to buy something and asks about sizes and prices.' },
 ];
-export const scenarios = () => state.settings.lang === 'en' ? SCENARIOS_EN : SCENARIOS;
+export const SCENARIOS_FR = [
+  { id: 'cafe', title: 'En la terraza de un café', icon: '☕', prompt: 'Tu es serveur dans un café parisien. L’élève est un client qui commande à boire et à manger. Vouvoie-le.' },
+  { id: 'boulangerie', title: 'En la panadería', icon: '🥖', prompt: 'Tu es boulangère à Lyon. L’élève achète du pain et une pâtisserie. Demande « Et avec ceci ? ». Vouvoie-le.' },
+  { id: 'intro', title: 'Presentarse en una fiesta', icon: '🎉', prompt: 'Tu as environ 25 ans et tu es à une soirée chez des amis. Tu rencontres l’élève pour la première fois. Vous vous tutoyez.' },
+  { id: 'directions', title: 'Preguntar el camino', icon: '🗺️', prompt: 'Tu es un passant dans une rue de Bordeaux. L’élève est perdu et demande son chemin. Vouvoie-le.' },
+  { id: 'friend', title: 'Quedar con un amigo', icon: '💬', prompt: 'Tu es un ami français de l’élève. Vous vous écrivez des messages pour organiser le week-end. Utilise un français familier.' },
+  { id: 'hotel', title: 'Check-in en un hotel', icon: '🏨', prompt: 'Tu es réceptionniste dans un hôtel de Nice. L’élève arrive avec une réservation. Vouvoie-le.' },
+  { id: 'shop', title: 'Comprar ropa', icon: '👕', prompt: 'Tu es vendeur dans un magasin de vêtements à Marseille. L’élève cherche un vêtement et demande la taille et le prix. Vouvoie-le.' },
+];
+export const scenarios = () => ({ en: SCENARIOS_EN, fr: SCENARIOS_FR })[state.settings.lang] || SCENARIOS;
 
 export const SCENARIOS = [
   { id: 'konbini', title: 'En la konbini', icon: '🏪', prompt: 'Eres el dependiente de una konbini en Tokio. El alumno es un cliente que quiere comprar un bentō y una bebida.' },

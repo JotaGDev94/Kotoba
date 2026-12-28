@@ -5,6 +5,7 @@ import { voicesFor, speak } from '../tts.js';
 import { esc, toast } from '../util.js';
 import { setupReminders } from '../reminders.js';
 import { applyTheme } from '../theme.js';
+import { langInfo } from '../langs.js';
 
 export function renderSettings() {
   const s = state.settings;
@@ -80,7 +81,7 @@ export function renderSettings() {
   bind('remT', 'change', t => { s.reminderTime = t.value; setupReminders(); });
   bind('voice', 'change', t => { s.voice = t.value; });
   bind('rate', 'input', t => { s.ttsRate = +t.value; q('rateV').textContent = t.value; });
-  q('test').addEventListener('click', () => speak(s.lang === 'ja' ? 'こんにちは。日本語[にほんご]の勉強[べんきょう]、頑張[がんば]りましょう！' : 'Hello! Let\'s study English together.'));
+  q('test').addEventListener('click', () => speak(langInfo(s.lang).test));
   bind('key', 'change', t => { s.apiKey = t.value.trim(); toast('Clave guardada en este dispositivo'); });
   bind('model', 'change', t => { s.model = t.value; });
   bind('theme', 'change', t => { s.theme = t.value; applyTheme(); });

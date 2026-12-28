@@ -22,6 +22,7 @@ import {
 import { enFunctionWrongs } from '../exercises.js';
 import { speak, speakSequence, speakDialogue } from '../tts.js';
 import { aiReady, correctWriting } from '../ai.js';
+import { langInfo } from '../langs.js';
 import { esc, shuffle, sample, pick, normEn } from '../util.js';
 
 const app = () => document.getElementById('app');
@@ -72,7 +73,7 @@ const ARTICLES = new Set(['a', 'an', 'the', 'some', 'any']);
 // En el hueco escrito solo se preguntan palabras con una única respuesta razonable.
 const OPEN_OK = new Set(['am', 'is', 'are', 'was', 'were', 'do', 'does', 'did', 'can', 'to', 'of', 'at', 'in', 'on', 'for', 'have', 'has', 'should', 'by', 'from']);
 const WRITING_KEY = 'kotoba:enWriting';
-const words = t => (String(t || '').match(/[A-Za-z’']+/g) || []).length;
+const words = t => (String(t || '').match(/[\p{L}’']+/gu) || []).length;
 
 export function enExamCards() {
   const c = course('en');
@@ -108,7 +109,7 @@ export function bindEnExamCards(root) {
 }
 
 // ---------- Construcción ----------
-function shuffled(options, answer = 0) {
+export function shuffled(options, answer = 0) {
   const o = shuffle(options.map((x, k) => ({ x, k })));
   return { options: o.map(y => y.x), answer: o.findIndex(y => y.k === answer) };
 }
@@ -367,6 +368,16 @@ export const uncontract = t => t.replace(/can't/g, 'cannot').replace(/won't/g, '
 export function renderEnExam(id) {
   const cfg = EXAMS_EN[id];
   if (!cfg || state.settings.lang !== 'en') { location.replace('#/examenes'); return; }
+  runExam(cfg);
+}
+// Textos y reglas que cambian de un idioma a otro (el francés tiene los suyos en exam-fr.js).
+const EN_CONF = {
+  lang: 'en', listen: 2, prompt: writingPrompt, writingName: 'Writing', official: 'de Cambridge', passWord: 'Pass!', praise: 'Brilliant!', timeUp: 'Time’s up!',
+  remember: q => q.free ? q.label || 'Remember to:' : 'In your message:', minText: n => `Write ${n} words or more.`, start: q => q.free ? '' : q.scenes ? 'One day …' : 'Hi …',
+};
+/** Motor del simulacro: lo comparten el inglés y el francés. */
+export function runExam(conf) {
+  const cfg = { ...EN_CONF, ...conf };
   const withWriting = sessionStorage.getItem(WRITING_KEY) === '1' && aiReady();
   const questions = cfg.build({ writing: withWriting });
   const PAPERS = cfg.papers;
@@ -382,7 +393,7 @@ export function renderEnExam(id) {
     let lastPart = '', lastPassage = '', lastGroup = '';
     el.innerHTML = `
       <div class="row spread"><h1 style="margin:0">${PAPERS[paper]}</h1>${timed ? '<span class="timer badge" id="timer"></span>' : ''}</div>
-      <p class="muted small">${esc(cfg.title)} · Parte ${paper} de ${nPapers} · ${qs.length} ${qs.length === 1 ? 'tarea' : 'preguntas'}. ${paper === 2 ? 'Puedes escuchar cada audio dos veces.' : 'No hay corrección hasta el final.'}</p>
+      <p class="muted small">${esc(cfg.title)} · Parte ${paper} de ${nPapers} · ${qs.length} ${qs.length === 1 ? 'tarea' : 'preguntas'}. ${paper === cfg.listen ? 'Puedes escuchar cada audio dos veces.' : 'No hay corrección hasta el final.'}</p>
       ${qs.map(({ q, i }) => {
         let head = '';
         if (q.part !== lastPart) { head += `<h3>${esc(q.part)}</h3><p class="small muted">${esc(q.instr)}</p>`; lastPart = q.part; }
@@ -390,9 +401,9 @@ export function renderEnExam(id) {
         if (q.group && q.group.id !== lastGroup) { head += `<div class="card soft"><p class="small" style="margin-top:0">${esc(q.group.context)}</p><button class="btn small" data-play="${i}">▶️ Escuchar</button> <span class="small muted" data-plays="${i}"></span>${q.group.title ? `<p style="margin-bottom:0"><b>${esc(q.group.title)}</b></p>` : ''}</div>`; lastGroup = q.group.id; }
         if (q.writing) return `${head}<div class="card" data-q="${i}">
           <p><b>${esc(q.task)}</b></p>
-          ${q.scenes ? `<ol>${q.scenes.map(s => `<li style="margin:6px 0">${esc(s)}</li>`).join('')}</ol>` : `<p class="small">${q.free ? q.label || 'Remember to:' : 'In your message:'}</p><ul class="small">${q.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`}
-          <p class="small muted">Write ${q.minWords} words or more.</p>
-          <textarea class="text" data-write="${i}" rows="7" autocapitalize="sentences" spellcheck="false" placeholder="${q.free ? '' : q.scenes ? 'One day …' : 'Hi …'}">${esc(answers[i] ?? '')}</textarea>
+          ${q.scenes ? `<ol>${q.scenes.map(s => `<li style="margin:6px 0">${esc(s)}</li>`).join('')}</ol>` : `<p class="small">${cfg.remember(q)}</p><ul class="small">${q.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`}
+          <p class="small muted">${cfg.minText(q.minWords)}</p>
+          <textarea class="text" data-write="${i}" rows="7" autocapitalize="sentences" spellcheck="false" placeholder="${cfg.start(q)}">${esc(answers[i] ?? '')}</textarea>
           <div class="small muted" data-wc>${words(answers[i])} palabras</div>
         </div>`;
         return `${head}<div class="card" data-q="${i}">
@@ -426,9 +437,10 @@ export function renderEnExam(id) {
         b.disabled = true;
         el.querySelector(`[data-plays="${b.dataset.play}"]`).textContent = `${plays}/2`;
         const q = questions[+b.dataset.play];
-        if (q.group) await speakDialogue(q.group.script, { lang: 'en' });
-        else if (q.script) { await speakDialogue(q.script, { lang: 'en' }); await speak(q.question, { lang: 'en' }); }
-        else await speakSequence(q.lines, { lang: 'en' });
+        const voice = { lang: cfg.lang };
+        if (q.group) await speakDialogue(q.group.script, voice);
+        else if (q.script) { await speakDialogue(q.script, voice); await speak(q.question, voice); }
+        else await speakSequence(q.lines, voice);
         b.disabled = plays >= 2;
       });
     });
@@ -447,7 +459,7 @@ export function renderEnExam(id) {
       const t = el.querySelector('#timer');
       if (!t) { clearInterval(timer); return; }
       const ms = endAt - Date.now();
-      if (ms <= 0) { clearInterval(timer); alert('Time’s up! ¡Se acabó el tiempo!'); finish(); return; }
+      if (ms <= 0) { clearInterval(timer); alert(`${cfg.timeUp} ¡Se acabó el tiempo!`); finish(); return; }
       t.textContent = `⏱ ${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
     };
     upd();
@@ -466,11 +478,11 @@ export function renderEnExam(id) {
     // Writing: la IA pone nota de 0 a 10. Si falla, esa parte no cuenta (se avisa).
     let writingErr = '';
     const tasks = questions.map((q, i) => ({ q, text: answers[i] })).filter(x => x.q.writing);
-    if (tasks.some(x => x.text)) el.innerHTML = '<div class="card" style="text-align:center"><div style="font-size:2.5rem">✍️</div><h2>Corrigiendo tu Writing…</h2><p class="muted">Claude está revisando lo que has escrito.</p></div>';
+    if (tasks.some(x => x.text)) el.innerHTML = '<div class="card" style="text-align:center"><div style="font-size:2.5rem">✍️</div><h2>Corrigiendo tu ${cfg.writingName}…</h2><p class="muted">Claude está revisando lo que has escrito.</p></div>';
     await Promise.all(tasks.map(async x => {
       if (!x.text) { x.res = { score: 0, empty: true }; return; }
       try {
-        x.res = await correctWriting(writingPrompt(x.q), x.text);
+        x.res = await correctWriting(cfg.prompt(x.q), x.text);
         // Por debajo del mínimo de palabras, como en Cambridge, se penaliza.
         if (words(x.text) < x.q.minWords) x.res.score = Math.min(x.res.score, 5);
       } catch (e) { writingErr = e.message; }
@@ -487,8 +499,8 @@ export function renderEnExam(id) {
     // Cada parte pesa lo mismo (como en Cambridge, donde cada destreza cuenta por igual).
     const total = Math.round(papers.reduce((a, x) => a + x.pct, 0) / papers.length);
     const passed = total >= cfg.pass && papers.every(x => x.pct >= cfg.min);
-    const key = { 1: 'reading', 2: 'listening', 3: 'writing' };
-    state.exams.push({ lang: 'en', title: cfg.title, date: Date.now(), total, max: 100, sections: Object.fromEntries(papers.map(x => [key[x.p], x.pct])), passed });
+    const key = { [3 - cfg.listen]: 'reading', [cfg.listen]: 'listening', 3: 'writing' };
+    state.exams.push({ lang: cfg.lang, title: cfg.title, date: Date.now(), total, max: 100, sections: Object.fromEntries(papers.map(x => [key[x.p], x.pct])), passed });
     save();
     addXp(30, 'lesson');
     const wrong = questions.map((q, i) => ({ q, i })).filter(({ q, i }) => !q.writing && !isRight(q, answers[i]));
@@ -497,19 +509,19 @@ export function renderEnExam(id) {
     el.innerHTML = `
       <div class="card" style="text-align:center">
         <div style="font-size:3rem">${passed ? '🏆' : '📚'}</div>
-        <h1>${passed ? 'Pass! ¡Apto!' : 'No apto todavía'}</h1>
+        <h1>${passed ? `${cfg.passWord} ¡Apto!` : 'No apto todavía'}</h1>
         <div class="stat"><div class="num">${total}<span class="muted" style="font-size:1rem"> %</span></div></div>
         <table class="scores" style="margin-top:12px">
           ${papers.map(x => `<tr><td>${PAPERS[x.p]}</td><td><b>${x.ok}</b>/${x.n}</td><td>${x.pct} % ${x.pct >= cfg.min ? '✅' : `❌ mín. ${cfg.min} %`}</td></tr>`).join('')}
         </table>
-        ${writingErr ? `<p class="small">⚠️ No se pudo corregir el Writing (${esc(writingErr)}); la nota no lo incluye.</p>` : ''}
-        <p class="small muted">Nota orientativa: apto desde el ${cfg.pass} %; cada parte pesa lo mismo. No equivale a una nota oficial de Cambridge.</p>
+        ${writingErr ? `<p class="small">⚠️ No se pudo corregir: ${cfg.writingName} (${esc(writingErr)}); la nota no lo incluye.</p>` : ''}
+        <p class="small muted">Nota orientativa: apto desde el ${cfg.pass} %; cada parte pesa lo mismo. No equivale a una nota oficial ${cfg.official}.</p>
       </div>
-      ${tasks.filter(x => x.res && !x.res.empty).map(({ q, text, res }) => `<h2>Tu Writing · ${res.score}/10</h2><div class="card">
+      ${tasks.filter(x => x.res && !x.res.empty).map(({ q, text, res }) => `<h2>Tu ${cfg.writingName} · ${res.score}/10</h2><div class="card">
         <p class="small muted">${esc(q.task)} · ${words(text)} palabras${words(text) < q.minWords ? ` (menos de ${q.minWords}: nota máxima 5)` : ''}</p>
         <div class="feedback bad small" style="white-space:pre-wrap">${esc(text)}</div>
         <div class="feedback ok small" style="margin-top:6px;white-space:pre-wrap"><b>Corregido:</b><br>${esc(res.corrected)}</div>
-        <div class="card soft small" style="margin-top:6px;white-space:pre-wrap"><b>Cómo lo diría un británico:</b><br>${esc(res.natural)}</div>
+        <div class="card soft small" style="margin-top:6px;white-space:pre-wrap"><b>Cómo lo diría ${langInfo(cfg.lang).native}:</b><br>${esc(res.natural)}</div>
         ${res.comments_es?.length ? `<ul class="small">${res.comments_es.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
       </div>`).join('')}
       <h2>Revisión de errores (${wrong.length})</h2>
@@ -518,8 +530,8 @@ export function renderEnExam(id) {
         <div style="margin:6px 0">${q.stem || ''}</div>
         <div class="feedback bad small">Tu respuesta: ${yours(q, answers[i])}</div>
         <div class="feedback ok small" style="margin-top:6px">Correcta: ${right(q)}${q.explain ? `<div style="margin-top:6px">${q.explain}</div>` : ''}</div>
-      </div>`).join('') || '<p>¡Ningún error! Brilliant!</p>'}
-      <div class="grid" style="gap:8px"><a class="btn primary block" href="#/examenes">Volver a exámenes</a><a class="btn block" href="#/ia/redaccion">✍️ Practicar Writing con IA</a></div>`;
+      </div>`).join('') || '<p>¡Ningún error! ${cfg.praise}</p>'}
+      <div class="grid" style="gap:8px"><a class="btn primary block" href="#/examenes">Volver a exámenes</a><a class="btn block" href="#/ia/redaccion">✍️ Practicar ${cfg.writingName} con IA</a></div>`;
     window.scrollTo(0, 0);
   }
 

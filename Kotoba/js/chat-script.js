@@ -3,7 +3,7 @@
 //   nodo: frase = traducción
 //   + natural = traducción > nodo      ~ mejorable = traducción > nodo ! consejo      - no encaja = traducción ! motivo
 import { plain, reading, toHiragana } from './util.js';
-import { compareSpeech, roughTokens, enWords } from './speech.js';
+import { compareSpeech, roughTokens, SOUNDS } from './speech.js';
 
 const KIND = { '+': 'good', '~': 'fair', '-': 'bad' };
 
@@ -70,14 +70,16 @@ function similar(a, b) {
 const ja = s => [...toHiragana(String(s).normalize('NFKC')).replace(/[\s。、！？!?.,「」『』・〜~…ー]/g, '')];
 
 function score(opt, heard, lang) {
-  const direct = lang === 'en' ? similar(enWords(opt.text), enWords(heard))
+  const words = SOUNDS[lang];
+  const direct = words ? similar(words(opt.text), words(heard))
     : Math.max(similar(ja(plain(opt.text)), ja(heard)), similar(ja(reading(opt.text)), ja(heard)));
   // Respaldo para lo que el micrófono escribe de otra forma (números, kanji distintos): cuenta algo menos.
   return Math.max(direct, compareSpeech(roughTokens(opt.text), [heard], lang).score * 0.85 * Math.min(1, direct + 0.4));
 }
 
 function contains(text, heard, lang) {
-  if (lang === 'en') { const h = enWords(heard).join(' '); return h.length >= 3 && ` ${enWords(text).join(' ')} `.includes(` ${h} `); }
+  const words = SOUNDS[lang];
+  if (words) { const h = words(heard).join(' '); return h.length >= 3 && ` ${words(text).join(' ')} `.includes(` ${h} `); }
   const h = ja(heard).join('');
   return h.length >= 2 && [plain(text), reading(text)].some(t => ja(t).join('').includes(h));
 }

@@ -5,9 +5,10 @@ import { aiReady, scenarios } from '../ai.js';
 import { course, INDEX } from '../../data/courses.js';
 import { nextLesson } from './course.js';
 import { esc, plain, sample, toast } from '../util.js';
+import { langInfo } from '../langs.js';
 
 const app = () => document.getElementById('app');
-const isEn = () => state.settings.lang === 'en';
+const isJa = () => state.settings.lang === 'ja';
 
 // ---------- Preferencias (fuera del progreso) ----------
 const mem = {};   // por si localStorage no está disponible (modo privado)
@@ -25,15 +26,17 @@ function level() {
   const all = levels().map(l => l.id), saved = getPref(`aiLevel:${state.settings.lang}`);
   return all.includes(saved) ? saved : nextLesson(state.settings.lang)?.unit.level || all.at(-1);
 }
-const levelName = id => { const l = levels().find(x => x.id === id); return isEn() ? `${id} del MCER` : `${id} (JLPT ${l.exam})`; };
+const levelName = id => { const l = levels().find(x => x.id === id); return isJa() ? `${id} (JLPT ${l.exam})` : `${id} del MCER`; };
 
 // ---------- Instrucciones para la IA ----------
-const RULES = () => isEn()
-  ? 'Usa inglés británico natural y actual (ortografía y vocabulario británicos). Si algo se dice distinto en Estados Unidos, menciónalo solo en las correcciones.'
-  : 'Usa japonés natural y cotidiano. Escribe la lectura en hiragana entre paréntesis detrás de las palabras con kanji, por ejemplo 学生（がくせい）.';
-const LANG = () => isEn() ? 'inglés' : 'japonés';
-const NATIVE = () => isEn() ? 'un británico' : 'un japonés';
-const TEACHER = () => isEn() ? 'profesor nativo de inglés británico' : 'profesor nativo de japonés';
+const RULES = () => ({
+  en: 'Usa inglés británico natural y actual (ortografía y vocabulario británicos). Si algo se dice distinto en Estados Unidos, menciónalo solo en las correcciones.',
+  fr: 'Usa francés de Francia natural y actual, y respeta el tu o el vous que pida la situación. Si algo se dice distinto en Bélgica, Suiza o Quebec, menciónalo solo en las correcciones.',
+  ja: 'Usa japonés natural y cotidiano. Escribe la lectura en hiragana entre paréntesis detrás de las palabras con kanji, por ejemplo 学生（がくせい）.',
+})[state.settings.lang];
+const LANG = () => langInfo().name;
+const NATIVE = () => langInfo().native;
+const TEACHER = () => `profesor nativo de ${LANG()}${state.settings.lang === 'en' ? ' británico' : ''}`;
 
 /** Palabras que conviene practicar: primero las falladas y después otras ya vistas. */
 function wordsToPractise(n = 6) {
@@ -52,7 +55,7 @@ SITUACIÓN: ${situation}
 CÓMO QUIERO QUE LO HAGAS:
 - Habla como lo haría ${NATIVE()} de verdad en esa situación, con vocabulario y gramática de mi nivel.
 - Di solo 1 o 2 frases cada vez, haz avanzar la escena y espera siempre mi respuesta. No escribas nunca mi parte.
-- ${voice && !isEn() ? 'Usa japonés natural y cotidiano.' : RULES()}
+- ${voice && isJa() ? 'Usa japonés natural y cotidiano.' : RULES()}
 - ${voice
     ? 'Vamos a hablar por voz: no uses listas, símbolos ni traducciones. Si cometo un error importante, corrígeme en una frase corta en español y sigue con la escena.'
     : 'Si mi mensaje tiene errores o suena poco natural, empieza tu respuesta con una línea «✏️» que lo corrija brevemente en español. Si está bien, no digas nada.'}
@@ -75,7 +78,7 @@ Responde en español con estos apartados:
 1. Nota del 0 al 10 para mi nivel.
 2. Texto corregido, cambiando lo mínimo.
 3. Cómo lo diría ${NATIVE()} de forma natural.
-4. Cada error explicado en una línea (gramática, vocabulario, ${isEn() ? 'preposiciones, artículos, ortografía' : 'partículas'}, registro).
+4. Cada error explicado en una línea (gramática, vocabulario, ${isJa() ? 'partículas' : 'preposiciones, artículos, ortografía'}${state.settings.lang === 'fr' ? ', género y concordancia' : ''}, registro).
 ${RULES()}`;
 const teacherPrompt = (q, lv) => `Eres un ${TEACHER()} para hispanohablantes. Mi nivel es ${levelName(lv)}. Responde en español, de forma clara y breve, con 3 o 4 ejemplos naturales traducidos, y di si la expresión es formal, neutra o coloquial. ${RULES()}
 
@@ -159,7 +162,7 @@ export function renderFreeChat(id) {
     <div id="send"></div>`;
   const q = s => el.querySelector(s);
   const refresh = mountSend(q('#send'), quiet => {
-    const situation = own ? q('#sit').value.trim() : `${sc.prompt} (${isEn() ? '«The student»' : '«El alumno»'} soy yo.)`;
+    const situation = own ? q('#sit').value.trim() : `${sc.prompt} (${{ en: '«The student»', fr: '«L’élève»' }[state.settings.lang] || '«El alumno»'} soy yo.)`;
     if (!situation) { if (!quiet) { toast('Escribe primero la situación'); q('#sit').focus(); } return null; }
     return chatPrompt(situation, q('#lv').value, q('#voice').checked, q('#words')?.checked ? words : []);
   }, { doneLabel: 'He hecho la charla', voice: true });
@@ -178,7 +181,7 @@ export function renderFreeWriting(topics) {
     <div class="card">
       <label class="field"><span>Tema</span><select id="topic">${topics.map(p => `<option>${esc(p)}</option>`).join('')}<option value="">Tema libre</option></select></label>
       ${levelField()}
-      <label class="field"><span>Tu texto (en ${LANG()})</span><textarea id="txt" rows="7" class="${isEn() ? '' : 'jp'}" placeholder="${isEn() ? 'Hi! My name is…' : 'はじめまして。わたしは…'}"></textarea></label>
+      <label class="field"><span>Tu texto (en ${LANG()})</span><textarea id="txt" rows="7" class="${isJa() ? 'jp' : ''}" placeholder="${langInfo().writing}"></textarea></label>
     </div>
     <div id="send"></div>`;
   const q = s => el.querySelector(s);
@@ -199,7 +202,7 @@ export function renderFreeTeacher() {
     <h1>🧑‍🏫 Pregunta al profesor</h1>
     <p class="muted">Escribe tu duda. Kotoba añade tu nivel y cómo debe explicártelo la IA.</p>
     <div class="card">
-      <label class="field"><span>Tu pregunta</span><textarea id="q" rows="3" placeholder="¿Cuál es la diferencia entre ${isEn() ? 'make y do' : 'は y が'}?"></textarea></label>
+      <label class="field"><span>Tu pregunta</span><textarea id="q" rows="3" placeholder="¿Cuál es la diferencia entre ${langInfo().doubt}?"></textarea></label>
       ${levelField()}
     </div>
     <div id="send"></div>`;

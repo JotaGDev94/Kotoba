@@ -18,6 +18,8 @@ import { renderKanjiExam } from './views/kanji-exam.js';
 import { renderSpeakHome } from './views/speak.js';
 import { renderEnglishSection } from './views/english.js';
 import { renderEnExam } from './views/exam-en.js';
+import { renderFrenchSection } from './views/french.js';
+import { renderFrExam } from './views/exam-fr.js';
 import { renderPlacement, renderPlacementTest } from './views/placement.js';
 import { course } from '../data/courses.js';
 
@@ -54,6 +56,8 @@ const routes = [
   [/^\/nivel\/test$/, renderPlacementTest, 'curso'],
   [/^\/examen-en\/(\w+)$/, renderEnExam, 'examenes'],
   [/^\/ingles\/(\w+)(?:\/([\w-]+))?$/, renderEnglishSection, 'curso'],
+  [/^\/examen-fr\/(\w+)$/, renderFrExam, 'examenes'],
+  [/^\/frances\/(\w+)(?:\/([\w-]+))?$/, renderFrenchSection, 'curso'],
 ];
 
 function router() {
@@ -73,6 +77,12 @@ function router() {
         document.getElementById('app').innerHTML = `<h1>${c.flag} ${c.name}</h1><div class="card">Este curso está en preparación.</div><a class="btn" href="#/ajustes">Cambiar idioma en Ajustes</a>`;
       } else {
         fn(...m.slice(1));
+        // El buscador del diccionario ya entiende francés; solo se ajusta su texto de ayuda.
+        if (fn === renderDictionary && state.settings.lang === 'fr') {
+          const p = document.querySelector('#app p.muted.small');
+          p.textContent = p.textContent.replace('en inglés', 'en francés (con o sin acentos)');
+          document.getElementById('q').placeholder = 'Ej.: comer, manger, petit déjeuner…';
+        }
       }
       window.scrollTo(0, 0);
       updateTop();

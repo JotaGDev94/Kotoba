@@ -7,7 +7,7 @@ import { runSession } from '../runner.js';
 import { esc, shuffle, sample, pick, uniqBy, normEn, normEs } from '../util.js';
 import { speak } from '../tts.js';
 import { sayBtn, speakExercise, speakingOn, registerCardLookup } from '../exercises.js';
-import { canListen, enWords } from '../speech.js';
+import { canListen, WORDS } from '../speech.js';
 import { course } from '../../data/courses.js';
 import { PRONUNCIATION, IRREGULAR, PHRASAL as PHRASAL_BASE, FALSE_FRIENDS, QUESTION_TAGS, SMALL_TALK } from '../../data/en/extras.js';
 import { PHRASAL_MORE, PHRASAL_PRONOUN } from '../../data/en/phrasal.js';
@@ -44,7 +44,7 @@ export function englishBlock() {
 }
 
 // ---------- Ejercicio de opción múltiple (local) ----------
-function mcItem({ cardId, prompt, main = '', options, correct, answer, say, explain, onShow }) {
+export function mcItem({ cardId, prompt, main = '', options, correct, answer, say, explain, onShow }) {
   const opts = shuffle(uniqBy(options, x => x));
   const ci = opts.indexOf(correct);
   return {
@@ -63,7 +63,7 @@ function mcItem({ cardId, prompt, main = '', options, correct, answer, say, expl
     },
   };
 }
-function typeItem({ cardId, prompt, main = '', accept, answer, say, placeholder = 'English…' }) {
+export function typeItem({ cardId, prompt, main = '', accept, answer, say, placeholder = 'English…' }) {
   return {
     kind: 'en-type', cardId, graded: true, answer, say,
     render(el, done) {
@@ -80,7 +80,7 @@ function typeItem({ cardId, prompt, main = '', accept, answer, say, placeholder 
     },
   };
 }
-const bigWord = (w, extra = '') => `<div class="row" style="margin:10px 0"><div class="jp-big" style="font-size:1.8rem">${esc(w)}</div>${sayBtn(w)}${extra}</div>`;
+export const bigWord = (w, extra = '') => `<div class="row" style="margin:10px 0"><div class="jp-big" style="font-size:1.8rem">${esc(w)}</div>${sayBtn(w)}${extra}</div>`;
 
 // ---------- Verbos irregulares ----------
 function irrExercise(v, kind = pick(['past', 'past', 'pp', 'mc'])) {
@@ -198,12 +198,13 @@ function stExercise(x, kind) {
 
 // ---------- Dictados ----------
 /** Frases de las unidades empezadas (o de las 3 primeras si aún no has empezado ninguna). */
-function dictationSentences() {
-  const units = course('en').levels.flatMap(l => l.available ? l.units : []);
-  const started = units.filter(u => Object.keys(state.lessons).some(k => k.startsWith(`en:${u.id}:`)));
+export function dictationSentences(lang = 'en') {
+  const units = course(lang).levels.flatMap(l => l.available ? l.units : []);
+  const started = units.filter(u => Object.keys(state.lessons).some(k => k.startsWith(`${lang}:${u.id}:`)));
   return (started.length ? started : units.slice(0, 3)).flatMap(u => u.sentences);
 }
-function dictationItem(s) {
+export function dictationItem(s, lang = 'en') {
+  const words = WORDS[lang];
   return {
     kind: 'dictation', graded: true, answer: `${esc(s.full)}<br><span class="small">${esc(s.es)}</span>`, say: s.full,
     render(el, done) {
@@ -217,7 +218,7 @@ function dictationItem(s) {
       ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); el.querySelector('form').requestSubmit(); } });
       el.querySelector('form').addEventListener('submit', e => {
         e.preventDefault();
-        const want = enWords(s.full), got = enWords(ta.value);
+        const want = words(s.full), got = words(ta.value);
         const ok = want.length === got.length && want.every((w, i) => w === got[i]);
         // Marca qué palabras del modelo faltan o están mal (en orden, como un dictado corregido).
         let pos = 0;
@@ -234,7 +235,7 @@ function dictationItem(s) {
 function pronItems(t) {
   const items = [];
   if (t.kind === 'dictation') {
-    items.push(...sample(dictationSentences(), 6).map(dictationItem));
+    items.push(...sample(dictationSentences(), 6).map(s => dictationItem(s)));
   } else if (t.kind === 'pairs') {
     for (const pair of shuffle(t.pairs).slice(0, 6)) {
       const w = pick(pair);
@@ -283,7 +284,7 @@ export function englishLookup(id) {
   if (ST_BY[id]) return stExercise(ST_BY[id]);
   return null;
 }
-registerCardLookup('x', englishLookup);
+registerCardLookup('en', 'x', englishLookup);
 /** Elementos de las secciones propias para el repaso mixto: { type, level, id }. */
 export const englishPools = () => [
   ...PHRASAL.map(p => ({ type: 'pv', level: p[4], id: pvId(p) })),

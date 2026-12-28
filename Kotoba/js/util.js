@@ -26,9 +26,9 @@ export function reading(text) {
 export function normJa(s) {
   return toHiragana(reading(s)).replace(/[\s　。、！？!?.,「」『』・〜~ー]/g, '');
 }
-/** Normaliza una respuesta en inglés: minúsculas, sin puntuación, apóstrofos rectos y espacios simples. */
+/** Normaliza una respuesta en inglés o francés: minúsculas, sin acentos ni puntuación, apóstrofos rectos y espacios simples. */
 export function normEn(s) {
-  return String(s ?? '').toLowerCase().replace(/[’‘`]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/[’‘`]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 export function normEs(s) {
   return String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[¿?¡!.,;:()"']/g, '').replace(/\s+/g, ' ').trim();

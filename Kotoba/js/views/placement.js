@@ -5,7 +5,8 @@
 //  3. unit:   búsqueda por tramos dentro del nivel recomendado para aconsejar una unidad concreta.
 // El estado de la prueba es JSON puro: se guarda tras cada respuesta y se puede continuar otro día.
 import { state, save, addXp } from '../store.js';
-import { course } from '../../data/courses.js';
+import { course, joinTokens } from '../../data/courses.js';
+import { langInfo } from '../langs.js';
 import { kanjiUpTo, kanjiOfLevel, LOOKALIKE } from '../../data/ja/kanji.js';
 import { PLACEMENT_GRAMMAR_N5 } from '../../data/ja/placement.js';
 import { READING_N5, LISTENING_N5 } from '../../data/ja/exam-n5.js';
@@ -14,8 +15,9 @@ import { GRAMMAR_N3, READING_SHORT_N3, READING_MID_N3, LISTENING_N3 } from '../.
 import { GRAMMAR_N2, READING_SHORT_N2, READING_MID_N2, LISTENING_N2 } from '../../data/ja/exam-n2.js';
 import { GRAMMAR_N1, READING_SHORT_N1, READING_MID_N1, LISTENING_N1 } from '../../data/ja/exam-n1.js';
 import { PLACEMENT_EN } from '../../data/en/placement.js';
+import { PLACEMENT_FR } from '../../data/fr/placement.js';
 import { makeGen, levelData, grammarQs, readQs, listeningQ } from './exam.js';
-import { enFunctionWrongs } from '../exercises.js';
+import { functionWrongs } from '../exercises.js';
 import { speak, speakSequence, speakDialogue, hasVoice } from '../tts.js';
 import { ruby, plain, esc, shuffle, sample, pick, normEs, uniqBy } from '../util.js';
 import { setCourseLevel } from './course.js';
@@ -23,7 +25,9 @@ import { RUN_KEY, loadRun } from './placement-card.js';
 
 const app = () => document.getElementById('app');
 const IDS = ['A1', 'A2', 'B1', 'B2', 'C1'];
-const LAST = IDS.length - 1;
+const BANKS = { en: PLACEMENT_EN, fr: PLACEMENT_FR };
+/** Último nivel que se puede evaluar en ese idioma. */
+const lastOf = lang => BANKS[lang] ? IDS.findLastIndex(id => BANKS[lang][id]) : IDS.length - 1;
 const LOCATE_PASS = 3;      // de 4
 const BLOCK_PASS = 0.7;
 const UNIT_PASS = 3;        // de 4
@@ -89,20 +93,20 @@ function jaListening(S, i) {
   return byType.map(l => ({ ...listeningQ(l), part: 'Audición' }));
 }
 
-// Inglés
+// Inglés y francés
 const enItem = part => ([s, ...opts]) => {
   const { options, answer } = mixed(opts.map(esc));
   return { part, instr: 'Elige la opción que completa la frase.', stem: `<div style="font-size:1.25rem">${esc(s).replace('___', '<b>______</b>')}</div>`, options, answer, explain: esc(s.replace('___', opts[0])) };
 };
-const enBank = (S, i, kind, n) => fresh(S, PLACEMENT_EN[IDS[i]][kind], x => x[0], n).map(enItem(SKILLS[kind]));
+const enBank = (S, i, kind, n) => fresh(S, BANKS[S.lang][IDS[i]][kind], x => x[0], n).map(enItem(SKILLS[kind]));
 function enReading(S, i) {
-  return fresh(S, PLACEMENT_EN[IDS[i]].reading, r => r.id, 1).flatMap(r => r.questions.map(([q, ...opts]) => {
+  return fresh(S, BANKS[S.lang][IDS[i]].reading, r => r.id, 1).flatMap(r => r.questions.map(([q, ...opts]) => {
     const { options, answer } = mixed(opts.map(esc));
     return { part: 'Lectura', instr: 'Lee el texto y responde.', passage: r.text, stem: `<b>${esc(q)}</b>`, options, answer };
   }));
 }
 function enListening(S, i) {
-  return fresh(S, PLACEMENT_EN[IDS[i]].listening, l => l.script[0][1], 3).map(l => {
+  return fresh(S, BANKS[S.lang][IDS[i]].listening, l => l.script[0][1], 3).map(l => {
     const { options, answer } = mixed(l.options.map(esc));
     return { part: 'Audición', instr: 'Escucha y responde.', listening: { script: l.script, q: l.q }, stem: `<b>${esc(l.q)}</b>`, options, answer, explain: l.script.map(([, t]) => esc(t)).join('<br>') };
   });
@@ -147,8 +151,8 @@ function unitQs(S) {
     const [s] = fresh(S, cands, x => x.id, 1);
     if (s) {
       const bi = pick(s.tokens.map((t, k) => t.p && !/^(a|an|the|some|any)$/i.test(t.t) ? k : -1).filter(k => k >= 0));
-      const { options, answer } = mixed([s.tokens[bi].t, ...enFunctionWrongs(s.tokens[bi].t, 'en')].map(esc));
-      qs.push({ g: 1, part: 'Gramática', instr: 'Elige la palabra que falta.', stem: `<div style="font-size:1.25rem">${s.tokens.map((t, k) => k === bi ? '<b>______</b>' : esc(t.t)).join(' ')}</div><div class="small muted">${esc(s.es)}</div>`, options, answer, explain: esc(s.full) });
+      const { options, answer } = mixed([s.tokens[bi].t, ...functionWrongs(s.tokens[bi].t, S.lang)].map(esc));
+      qs.push({ g: 1, part: 'Gramática', instr: 'Elige la palabra que falta.', stem: `<div style="font-size:1.25rem">${joinTokens(S.lang, s.tokens.map((t, k) => k === bi ? '<b>______</b>' : esc(t.t)))}</div><div class="small muted">${esc(s.es)}</div>`, options, answer, explain: esc(s.full) });
     }
   }
   return qs.flatMap(q => tag(q.g ? 'grammar' : 'vocab', [q]));
@@ -170,13 +174,13 @@ export function answerTest(S, a) {
   const ok = batch.filter(x => x.ok).length;
   S.i = 0;
   if (S.phase === 'locate') {
-    if (ok >= LOCATE_PASS && S.lvl < LAST) { S.lvl++; S.qs = locateQs(S); } else { S.phase = 'block'; S.qs = blockQs(S); }
+    if (ok >= LOCATE_PASS && S.lvl < lastOf(S.lang)) { S.lvl++; S.qs = locateQs(S); } else { S.phase = 'block'; S.qs = blockQs(S); }
   } else if (S.phase === 'block') {
     const pass = ok / batch.length >= BLOCK_PASS;
     S.blocks[S.lvl] = { ok, n: batch.length, pass };
     if (pass) S.passed = Math.max(S.passed, S.lvl);
     const next = pass ? S.lvl + 1 : S.lvl - 1;
-    if (next >= 0 && next <= LAST && !S.blocks[next]) { S.lvl = next; S.qs = blockQs(S); } else endLevels(S);
+    if (next >= 0 && next <= lastOf(S.lang) && !S.blocks[next]) { S.lvl = next; S.qs = blockQs(S); } else endLevels(S);
   } else {
     if (ok >= UNIT_PASS) S.unit.lo = S.unit.mid + 1; else S.unit.hi = S.unit.mid;
     nextChunk(S);
@@ -206,6 +210,8 @@ function nextChunk(S) {
 const saveRun = S => { try { localStorage.setItem(RUN_KEY, JSON.stringify(S)); } catch {} };
 const clearRun = () => { try { localStorage.removeItem(RUN_KEY); } catch {} };
 const levelName = (lang, i) => { const l = course(lang).levels[i]; return lang === 'ja' ? `${l.id} (${l.exam})` : l.id; };
+/** ¿Ha superado todo lo que cubre el curso (hasta C1)? */
+const isTop = S => S.passed === IDS.length - 1;
 
 export function renderPlacement() {
   const lang = state.settings.lang;
@@ -219,7 +225,7 @@ export function renderPlacement() {
   el.innerHTML = `
     <a href="#/curso" class="small">← Curso</a>
     <h1>🧭 Prueba de nivel ${c.flag}</h1>
-    <p class="muted">Averigua tu nivel de ${esc(c.name.toLowerCase())}, de A1 a C1, y en qué unidad te conviene empezar.</p>
+    <p class="muted">${lastOf(lang) ? `Averigua tu nivel de ${esc(c.name.toLowerCase())}, de A1 a ${IDS[lastOf(lang)]}, y en qué unidad te conviene empezar.` : `Averigua si ya dominas el A1 de ${esc(c.name.toLowerCase())} o en qué unidad te conviene empezar. Crecerá con cada nivel nuevo del curso.`}</p>
     ${pending ? `<div class="card banner"><b>Tienes una prueba a medias</b><p class="small">Llevas ${pending.log.length} preguntas respondidas.</p><a class="btn primary" href="#/nivel/test">Continuar</a></div>` : ''}
     <div class="card">
       <h3 style="margin-top:0">Cómo funciona</h3>
@@ -228,7 +234,7 @@ export function renderPlacement() {
         <li><b>Prueba completa</b> de tu nivel: ${lang === 'ja' ? 'vocabulario, kanji, gramática, lectura y audición' : 'vocabulario, gramática, lectura y audición'}. Se adapta: sube o baja según tus respuestas.</li>
         <li><b>Punto de partida:</b> unas pocas preguntas más para encontrar tu unidad.</li>
       </ol>
-      <p class="small muted">Suele tener entre 40 y 90 preguntas, según tu nivel. No hay tiempo límite y puedes parar y seguir otro día. Si no sabes una, pulsa «No lo sé»: adivinar te pondría en un nivel demasiado alto.</p>
+      <p class="small muted">Suele tener entre ${lastOf(lang) ? '40 y 90' : '20 y 35'} preguntas, según tu nivel. No hay tiempo límite y puedes parar y seguir otro día. Si no sabes una, pulsa «No lo sé»: adivinar te pondría en un nivel demasiado alto.</p>
       <label class="switch"><input type="checkbox" id="plAudio" ${voice ? 'checked' : ''}> 🎧 Incluir audición${voice ? '' : ' (tu dispositivo no tiene voz para este idioma)'}</label>
       <div class="grid" style="gap:8px;margin-top:10px">
         <button class="btn ${pending ? '' : 'primary'} block" id="plGo">${pending ? 'Empezar una prueba nueva' : 'Empezar la prueba'}</button>
@@ -315,7 +321,7 @@ export function renderPlacementTest() {
 }
 
 export function resultOf(S) {
-  const label = S.passed < 0 ? 'Empezando A1' : S.passed === LAST ? `${levelName(S.lang, LAST)} superado` : `${levelName(S.lang, S.passed)} superado`;
+  const label = S.passed < 0 ? 'Empezando A1' : `${levelName(S.lang, S.passed)} superado`;
   return { date: Date.now(), label, passed: S.passed, unit: S.unitId, audio: S.audio, ok: S.log.filter(x => x.ok).length, n: S.log.length };
 }
 
@@ -332,10 +338,10 @@ function drawResult(S, r) {
   const unit = S.unitId && c.levels.flatMap(l => l.units).find(u => u.id === S.unitId);
   const next = c.levels[S.startLvl];
   const wrong = S.log.filter(x => !x.ok);
-  const title = S.passed === LAST ? `¡Dominas el ${levelName(lang, LAST)}!` : S.passed < 0 ? 'Estás empezando el A1' : `Tienes un ${levelName(lang, S.passed)}`;
+  const title = isTop(S) ? `¡Dominas el ${levelName(lang, S.passed)}!` : S.passed < 0 ? 'Estás empezando el A1' : `Tienes un ${levelName(lang, S.passed)}`;
   const advice = unit ? `Te recomiendo empezar en el nivel <b>${esc(levelName(lang, S.startLvl))}</b>, por esta unidad:`
-    : S.passed === LAST ? 'Ya superas todo lo que cubre el curso. Mantén el nivel con los simulacros, el repaso y la práctica con IA.'
-    : `Lo siguiente para ti sería el <b>${esc(next.id)}</b>, que todavía no está en el curso. Mientras tanto te servirán los verbos irregulares, phrasal verbs y falsos amigos (en Curso) y la práctica con IA.`;
+    : isTop(S) ? 'Ya superas todo lo que cubre el curso. Mantén el nivel con los simulacros, el repaso y la práctica con IA.'
+    : `Lo siguiente para ti sería el <b>${esc(next.id)}</b>, que todavía no está en el curso. Mientras tanto te servirán las secciones de ${lang === 'fr' ? 'conjugación, género y falsos amigos' : 'verbos irregulares, phrasal verbs y falsos amigos'} (en Curso) y la práctica con IA.`;
   el.innerHTML = `
     <div class="card" style="text-align:center">
       <div style="font-size:3rem">🧭</div>
@@ -352,7 +358,7 @@ function drawResult(S, r) {
       <tr><td><b>Total</b></td>${levels.map(l => { const b = S.blocks[l]; return `<td><b>${Math.round(b.ok / b.n * 100)} %</b> ${b.pass ? '✅' : '❌'}</td>`; }).join('')}</tr></table>
       <p class="small muted" style="margin-bottom:0">Un nivel se supera con el ${BLOCK_PASS * 100} %.${pct(ranked[0]) - pct(ranked.at(-1)) >= 0.2 ? ` Tu punto fuerte: ${SKILLS[ranked[0]].toLowerCase()}. Lo que más te conviene trabajar: ${SKILLS[ranked.at(-1)].toLowerCase()}.` : ''}${S.audio ? '' : ' La prueba no incluyó audición.'}</p>
     </div>
-    <p class="small muted">Es una estimación orientativa, no una nota oficial ${lang === 'ja' ? 'del JLPT' : 'de Cambridge'}. No mide cómo hablas ni cómo escribes.</p>
+    <p class="small muted">Es una estimación orientativa, no una nota oficial ${langInfo(lang).official}. No mide cómo hablas ni cómo escribes.</p>
     <details class="card"><summary><b>Revisar mis fallos (${wrong.length})</b></summary>
       ${wrong.map(x => `<div style="margin-top:14px"><div class="small muted">${esc(IDS[x.lvl])} · ${esc(x.q.part)}</div><div style="margin:6px 0">${x.q.stem}</div>
         <div class="feedback bad small">Tu respuesta: ${x.a === null ? 'No lo sé' : x.q.options[x.a]}</div>

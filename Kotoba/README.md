@@ -1,6 +1,6 @@
-# Kotoba — Aprende idiomas (japonés A1 → C1, inglés A1 → C1)
+# Kotoba — Aprende idiomas (japonés A1 → C1, inglés A1 → C1, francés A1)
 
-App web instalable (PWA) para aprender japonés e inglés con lecciones diarias, repaso espaciado y exámenes tipo JLPT y Cambridge. El idioma se cambia en Ajustes; cada idioma tiene su propio progreso de tarjetas.
+App web instalable (PWA) para aprender japonés, inglés y francés con lecciones diarias, repaso espaciado y exámenes tipo JLPT, Cambridge y DELF. El idioma se cambia en Ajustes; cada idioma tiene su propio progreso de tarjetas.
 
 ## Cómo abrirla
 
@@ -33,7 +33,7 @@ Para usarla en el móvil hay que publicarla en un hosting estático (GitHub Page
 - **Control de kanji** (propio, no JLPT): lectura, significado, elegir kanji y escritura a mano corregida trazo a trazo; nota sobre 100 (aprobado 60). Alcance: kanji vistos, todos los de un nivel (N5, N4, N3, N2, N1) o un grupo.
 - **Hablar (shadowing)**: escucha una frase o línea de diálogo, repítela en voz alta y la app marca en verde/rojo qué partes reconoció (≥ 80 % = bien dicha). Graba tu voz a la vez para oírte («Mi voz») o comparar justo después de la voz modelo («Modelo → yo»); la grabación no se guarda ni sale del dispositivo. Modo eco sin texto. También aparece como ejercicio en lecciones y repaso (desactivable en Ajustes; botón «Ahora no puedo hablar» que lo pausa 15 min). Usa el reconocimiento de voz del navegador (Chrome/Edge, con internet); no puntúa el acento.
 - **Racha, objetivo diario (solo orientativo) y recordatorio**.
-- **Charlas guiadas, sin IA** (`#/charlas`, `js/views/guided.js`): 12 escenas por idioma, de A1 a C1, con ramas y varios finales. Se responde eligiendo o de memoria (voz o teclado), y con «Solo oír» se oculta lo que dice la otra persona; los errores típicos llevan su consejo. Guiones en `data/<idioma>/chats.js`, con el formato explicado en `js/chat-script.js`. Los finales vistos se guardan en `state.chats`.
+- **Charlas guiadas, sin IA** (`#/charlas`, `js/views/guided.js`): 12 escenas en japonés y en inglés, de A1 a C1, y 4 en francés (A1), con ramas y varios finales. Se responde eligiendo o de memoria (voz o teclado), y con «Solo oír» se oculta lo que dice la otra persona; los errores típicos llevan su consejo. Guiones en `data/<idioma>/chats.js`, con el formato explicado en `js/chat-script.js`. Los finales vistos se guardan en `state.chats`.
 - **IA gratis, sin clave** (`js/views/ai-free.js`, modo por defecto): Kotoba prepara las instrucciones (escena, nivel, palabras que estás aprendiendo, voz o texto) y las copias o compartes a la app de IA que uses. Vale para conversación, situación inventada, redacciones, dudas y ejercicios por unidad.
 - **IA (Claude)** dentro de la app, con tu clave de API (de pago): role-play, corrección de redacciones, preguntas al profesor y ejercicios nuevos.
 - **Audio** con la voz japonesa del sistema (en Windows: Configuración → Hora e idioma → Voz → Agregar voces → Japonés).
@@ -55,9 +55,16 @@ Para usarla en el móvil hay que publicarla en un hosting estático (GitHub Page
 - **Voces por personaje**: los diálogos de las lecciones y los audios de los simulacros (inglés y JLPT) usan una voz distinta para cada personaje, respetando hombre/mujer cuando el guion lo indica (F/M, W/M) y el nombre de la voz lo permite; si el sistema solo tiene una voz, cambia el tono.
 - La **IA** usa perfiles por idioma: role-play en situaciones británicas (pub, café, hotel…), redacción corregida «como lo diría un británico» y ejercicios nuevos del nivel de cada unidad.
 
+### Francés (A1)
+
+- **Francés de Francia** (voz fr-FR; en Windows: Agregar voces → Français (France)), con notas sobre Bélgica y Suiza. Textos de interfaz por idioma en `js/langs.js`; reglas del francés (opciones falsas, artículos, números, comparación de voz) en `js/french.js`.
+- **20 unidades A1** (u1–u20, `data/fr/units-a1-*.js`, con el formato de texto de `data/fr/helpers.js`): 541 palabras con AFI y género, 60 puntos de gramática, 20 diálogos y 180 frases. Al escribir se aceptan respuestas sin acentos (se avisa) y sin artículo; un artículo equivocado cuenta como fallo.
+- **Secciones propias** (`js/views/french.js`, datos en `data/fr/extras.js`, tarjetas `fr:x:…`): Pronunciación (pares mínimos, r, finales mudas, liaison, números del 60 al 99 y dictados), Conjugación (40 verbos), ¿Le o la? (70 nombres), Falsos amigos (36) y Cortesía (tu/vous y qué responder).
+- **Simulacro DELF A1** (`js/views/exam-fr.js`, sobre el motor `runExam` de `exam-en.js`; banco en `data/fr/exam-a1.js`): 17 preguntas de oral y 19 de escrito, más la producción escrita con clave de API. 50 minutos (+30), apto con 50 de 100 y un 20 % mínimo por parte. No incluye la entrevista oral.
+
 ## Prueba de nivel
 
-`#/nivel` (Inicio, Curso y Exámenes), en japonés e inglés, de A1 a C1. Es adaptativa: localiza el nivel con preguntas rápidas, hace una prueba completa (vocabulario, kanji, gramática, lectura y audición; un nivel se supera con el 70 %) y busca la unidad por la que empezar. Se puede dejar a medias. El resultado se guarda en `state.placement` y solo cambia la lección que propone Inicio. Código en `js/views/placement.js`; bancos en `data/en/placement.js` (inglés A1–C1) y, para japonés, los de los simulacros más `data/ja/placement.js`.
+`#/nivel` (Inicio, Curso y Exámenes), en japonés e inglés, de A1 a C1, y en francés, de momento A1 (llega hasta el último nivel con banco en `data/fr/placement.js`). Es adaptativa: localiza el nivel con preguntas rápidas, hace una prueba completa (vocabulario, kanji, gramática, lectura y audición; un nivel se supera con el 70 %) y busca la unidad por la que empezar. Se puede dejar a medias. El resultado se guarda en `state.placement` y solo cambia la lección que propone Inicio. Código en `js/views/placement.js`; bancos en `data/en/placement.js` (inglés A1–C1) y, para japonés, los de los simulacros más `data/ja/placement.js`.
 
 ## Estructura
 

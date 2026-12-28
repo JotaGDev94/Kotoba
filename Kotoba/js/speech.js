@@ -3,9 +3,10 @@
 // solo dice si el reconocedor ha entendido lo que tenías que decir.
 import { plain, reading, toHiragana, normEn } from './util.js';
 import { state } from './store.js';
+import { frWords, frSounds } from './french.js';
 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const LANG_CODES = { ja: 'ja-JP', en: 'en-GB' };
+const LANG_CODES = { ja: 'ja-JP', en: 'en-GB', fr: 'fr-FR' };
 
 export const canListen = () => !!SR;
 
@@ -97,7 +98,7 @@ function scoreOne(ps, heard) {
  * Devuelve { score 0..1, marks: [bool por pieza], pieces, heard } con la mejor alternativa.
  */
 export function compareSpeech(tokens, alts, lang = state.settings.lang) {
-  if (lang === 'en') return compareEn(tokens, alts);
+  if (SOUNDS[lang]) return compareWords(tokens, alts, SOUNDS[lang]);
   const ps = pieces(tokens);
   let best = { score: 0, marks: ps.map(() => false), heard: alts[0] || '' };
   for (const a of alts) {
@@ -109,7 +110,7 @@ export function compareSpeech(tokens, alts, lang = state.settings.lang) {
   return { ...best, pieces: ps };
 }
 
-// ---------- Inglés: comparación por palabras ----------
+// ---------- Inglés y francés: comparación por palabras ----------
 const CONTRACTIONS = {
   "i'm": 'i am', "you're": 'you are', "we're": 'we are', "they're": 'they are', "he's": 'he is', "she's": 'she is', "it's": 'it is',
   "that's": 'that is', "what's": 'what is', "where's": 'where is', "there's": 'there is', "who's": 'who is', "how's": 'how is',
@@ -128,12 +129,15 @@ export function enWords(s) {
     .split(' ').filter(Boolean)
     .flatMap(w => (CONTRACTIONS[w] || (/^\d+$/.test(w) ? numWords(+w) : w.replace(/'s$/, ' s').replace(/s'$/, 's'))).split(' '));
 }
-function compareEn(tokens, alts) {
-  const ps = tokens.map((t, i) => ({ i, t, words: enWords(t) })).filter(p => p.words.length);
+/** Palabras de un texto, por idioma: WORDS para lo escrito (dictados) y SOUNDS para lo que oye el micrófono. */
+export const WORDS = { en: enWords, fr: frWords };
+export const SOUNDS = { en: enWords, fr: frSounds };
+function compareWords(tokens, alts, toWords) {
+  const ps = tokens.map((t, i) => ({ i, t, words: toWords(t) })).filter(p => p.words.length);
   ps.forEach(p => { p.len = p.words.length; p.forms = [p.words.join(' ')]; });
   let best = { score: 0, marks: ps.map(() => false), heard: alts[0] || '' };
   for (const a of alts) {
-    const heard = enWords(a);
+    const heard = toWords(a);
     let pos = 0;
     const marks = ps.map(p => {
       // Busca la palabra (o palabras) de la pieza en orden, permitiendo hasta 2 palabras de “ruido” delante.
@@ -151,7 +155,7 @@ function compareEn(tokens, alts) {
 
 /** Trocea una frase sin tokens (ejemplos, diálogos) en piezas: bloques de kanji+okurigana y kana. */
 export function roughTokens(text) {
-  if (/^[\x00-\x7F’‘“”£€…–—]*$/.test(String(text))) return String(text).split(/\s+/).filter(Boolean);   // inglés: por palabras
+  if (!/[ぁ-ヿ㐀-鿿]/.test(String(text))) return String(text).split(/[ \t\n]+/).filter(Boolean);   // inglés y francés: por palabras
   return String(text).match(/[㐀-䶿一-鿿々〆ヶ]+(\[[^\]]+\])?|[ァ-ヺー]+|[ぁ-ゖ]{1,3}|[^\s]/g) || [];
 }
 

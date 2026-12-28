@@ -99,7 +99,7 @@ export function runSession(root, items, opts = {}) {
 }
 
 const PRAISE = ['¡Correcto!', '¡Muy bien!', '¡Perfecto!', '¡Eso es!'];
-const PRAISE_LANG = { ja: ['いいね！', 'すごい！'], en: ['Well done!', 'Brilliant!'] };
+const PRAISE_LANG = { ja: ['いいね！', 'すごい！'], en: ['Well done!', 'Brilliant!'], fr: ['Bravo !', 'Très bien !', 'Parfait !'] };
 function pickPraise() {
   const all = [...PRAISE, ...(PRAISE_LANG[state.settings.lang] || [])];
   return all[Math.floor(Math.random() * all.length)];

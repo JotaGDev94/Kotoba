@@ -9,9 +9,11 @@ import { parseChats, matchReply } from '../chat-script.js';
 import { nextLesson } from './course.js';
 import jaChats from '../../data/ja/chats.js';
 import enChats from '../../data/en/chats.js';
+import frChats from '../../data/fr/chats.js';
+import { langInfo } from '../langs.js';
 
 const app = () => document.getElementById('app');
-const SRC = { ja: jaChats, en: enChats };
+const SRC = { ja: jaChats, en: enChats, fr: frChats };
 const cache = {};
 export const guidedScenes = (lang = state.settings.lang) => cache[lang] ||= parseChats(SRC[lang] || '');
 
@@ -51,7 +53,7 @@ export function renderGuidedChat(id) {
     </div>
     <label class="switch small"><input type="checkbox" data-es ${opts.es ? 'checked' : ''}> Mostrar traducciones</label>
     <label class="switch small"><input type="checkbox" data-ear ${opts.ear ? 'checked' : ''}> 👂 Solo oír (oculta lo que te dicen)</label>
-    ${hasVoice(lang) ? '' : `<div class="card soft small">⚠️ Este dispositivo no tiene voz en ${isJa ? 'japonés' : 'inglés'}: para «Solo oír» hay que instalarla antes en los ajustes del sistema.</div>`}
+    ${hasVoice(lang) ? '' : `<div class="card soft small">⚠️ Este dispositivo no tiene voz en ${langInfo().name}: para «Solo oír» hay que instalarla antes en los ajustes del sistema.</div>`}
     <div class="chat ${opts.es ? '' : 'no-es'}" data-chat aria-live="polite"></div>
     <div data-reply></div>
   </div>`;
@@ -101,7 +103,7 @@ export function renderGuidedChat(id) {
       <div class="card">
         <b class="small">Puedes decir, por ejemplo:</b>
         <ul class="small" style="margin:6px 0 12px;padding-left:20px">${node.order.filter(o => o.kind === 'good').map(o => `<li>${esc(o.es)}</li>`).join('')}</ul>
-        <form class="row" data-f style="flex-wrap:nowrap"><input class="text ${isJa ? 'jp-input' : ''}" data-in autocomplete="off" autocapitalize="off" aria-label="Tu respuesta" placeholder="${isJa ? '日本語で…' : 'In English…'}" style="min-width:0;flex:1"><button class="btn primary">Enviar</button></form>
+        <form class="row" data-f style="flex-wrap:nowrap"><input class="text ${isJa ? 'jp-input' : ''}" data-in autocomplete="off" autocapitalize="off" aria-label="Tu respuesta" placeholder="${langInfo().placeholder}" style="min-width:0;flex:1"><button class="btn primary">Enviar</button></form>
         <div class="row" style="margin-top:10px">${mic}<button class="btn small" type="button" data-show>👁️ Ver respuestas</button></div>
         <div class="small muted" data-live aria-live="polite"></div><div data-out></div>
       </div>` : `
