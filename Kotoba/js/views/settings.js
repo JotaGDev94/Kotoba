@@ -41,6 +41,7 @@ export function renderSettings() {
     </div>
     <div class="card">
       <h3 style="margin-top:0">Inteligencia artificial (Claude)</h3>
+      <p class="small muted">Opcional y de pago. En «Practicar con IA» tienes un modo gratis que no necesita clave.</p>
       <label class="field"><span>Clave de la API de Anthropic</span><input class="text" type="password" id="key" value="${esc(s.apiKey)}" placeholder="sk-ant-…" autocomplete="off"></label>
       <p class="small muted">Créala en <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. Se guarda solo en este navegador y no se incluye en las copias de seguridad.</p>
       <label class="field"><span>Modelo</span><select id="model">

@@ -10,6 +10,7 @@ import { renderReviewHome, renderReviewSession, renderMistakes, renderUnitReview
 import { renderMixed } from './views/mixed.js';
 import { renderExamsHome, renderExam, renderControl } from './views/exam.js';
 import { renderAiHome, renderAiPractice, renderChat, renderWriting, renderTeacher } from './views/ai.js';
+import { renderGuidedHome, renderGuidedChat } from './views/guided.js';
 import { renderSettings } from './views/settings.js';
 import { renderDictionary } from './views/dictionary.js';
 import { renderKanjiHome, renderKanjiDetail, renderKanjiPractice } from './views/kanji.js';
@@ -41,6 +42,8 @@ const routes = [
   [/^\/ia\/chat\/(\w+)$/, renderChat, 'home'],
   [/^\/ia\/redaccion$/, renderWriting, 'home'],
   [/^\/ia\/pregunta$/, renderTeacher, 'home'],
+  [/^\/charlas$/, renderGuidedHome, 'home'],
+  [/^\/charlas\/(\w+)$/, renderGuidedChat, 'home'],
   [/^\/ajustes$/, renderSettings, 'ajustes'],
   [/^\/diccionario$/, renderDictionary, 'curso'],
   [/^\/kanji$/, renderKanjiHome, 'curso'],

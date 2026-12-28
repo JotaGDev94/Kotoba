@@ -25,6 +25,7 @@ const DEFAULTS = {
   cards: {},       // estado SRS por tarjeta
   days: {},        // { 'YYYY-MM-DD': { xp, lessons, reviews } }
   streak: { count: 0, last: null, best: 0 },
+  chats: {},       // charlas guiadas: finales vistos, { 'en:cafe': ['endin'] }
   placement: {},   // prueba de nivel: { ja: { start: 'u27', results: [...] } }
   exams: [],       // historial de exámenes
   mistakes: {},    // { cardId: veces fallada } para el repaso de errores

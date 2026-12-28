@@ -250,3 +250,12 @@ a.icon-btn { display: inline-grid; place-items: center; text-decoration: none; c
 /* Repaso mixto: explicación gramatical plegada en la corrección */
 .mix-gram { margin-top: 10px; font-size: .95rem; color: var(--text); }
 .mix-gram summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+
+/* Charlas guiadas */
+.chat.no-es .es { display: none; }
+[data-guided] [data-reply], [data-guided] [data-why] { scroll-margin-bottom: 110px; }
+[data-guided] .msg { scroll-margin-top: 80px; }
+.msg.user rt { color: inherit; opacity: .9; }
+.chat-tip { align-self: flex-end; max-width: 88%; }
+.msg.user .es { opacity: .85; }
+.msg.ai .es { margin-top: 4px; }

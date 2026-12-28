@@ -33,7 +33,9 @@ Para usarla en el móvil hay que publicarla en un hosting estático (GitHub Page
 - **Control de kanji** (propio, no JLPT): lectura, significado, elegir kanji y escritura a mano corregida trazo a trazo; nota sobre 100 (aprobado 60). Alcance: kanji vistos, todos los de un nivel (N5, N4, N3, N2, N1) o un grupo.
 - **Hablar (shadowing)**: escucha una frase o línea de diálogo, repítela en voz alta y la app marca en verde/rojo qué partes reconoció (≥ 80 % = bien dicha). Graba tu voz a la vez para oírte («Mi voz») o comparar justo después de la voz modelo («Modelo → yo»); la grabación no se guarda ni sale del dispositivo. Modo eco sin texto. También aparece como ejercicio en lecciones y repaso (desactivable en Ajustes; botón «Ahora no puedo hablar» que lo pausa 15 min). Usa el reconocimiento de voz del navegador (Chrome/Edge, con internet); no puntúa el acento.
 - **Racha, objetivo diario (solo orientativo) y recordatorio**.
-- **IA (Claude)** con tu clave de API: role-play, corrección de redacciones, preguntas al profesor y ejercicios nuevos.
+- **Charlas guiadas, sin IA** (`#/charlas`, `js/views/guided.js`): 12 escenas por idioma, de A1 a C1, con ramas y varios finales. Se responde eligiendo o de memoria (voz o teclado), y con «Solo oír» se oculta lo que dice la otra persona; los errores típicos llevan su consejo. Guiones en `data/<idioma>/chats.js`, con el formato explicado en `js/chat-script.js`. Los finales vistos se guardan en `state.chats`.
+- **IA gratis, sin clave** (`js/views/ai-free.js`, modo por defecto): Kotoba prepara las instrucciones (escena, nivel, palabras que estás aprendiendo, voz o texto) y las copias o compartes a la app de IA que uses. Vale para conversación, situación inventada, redacciones, dudas y ejercicios por unidad.
+- **IA (Claude)** dentro de la app, con tu clave de API (de pago): role-play, corrección de redacciones, preguntas al profesor y ejercicios nuevos.
 - **Audio** con la voz japonesa del sistema (en Windows: Configuración → Hora e idioma → Voz → Agregar voces → Japonés).
 
 ### Inglés (A1, A2, B1, B2 y C1)

@@ -6,6 +6,7 @@ import { INDEX, allUnits } from '../../data/courses.js';
 import { ruby, esc, shuffle, attachKanaInput } from '../util.js';
 import { speak } from '../tts.js';
 import { sayBtn } from '../exercises.js';
+import { aiMode, setAiMode, useFree, renderFreeChat, renderFreeWriting, renderFreeTeacher, renderFreePractice } from './ai-free.js';
 
 const app = () => document.getElementById('app');
 
@@ -31,6 +32,7 @@ function needKey() {
   return `<div class="card banner">
     <b>Necesitas una clave de la API de Anthropic</b>
     <p class="small">Las funciones de IA usan Claude. Crea una clave en <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> y pégala en Ajustes. Se guarda solo en este dispositivo. Cada uso tiene un coste pequeño que se cobra en tu cuenta de Anthropic.</p>
+    <p class="small">Mientras no haya clave, se abrirá el modo gratis.</p>
     <a class="btn primary" href="#/ajustes">Ir a Ajustes</a>
   </div>`;
 }
@@ -40,15 +42,20 @@ export function renderAiHome() {
   app().innerHTML = `
     <h1>✨ Práctica con IA</h1>
     <p class="muted">Practica con un “profesor nativo” que conversa contigo, corrige lo que escribes y crea ejercicios nuevos cada vez.</p>
-    ${aiReady() ? '' : needKey()}
+    <div class="level-tabs"><button class="chip ${aiMode() === 'free' ? 'active' : ''}" type="button" data-mode="free">🆓 Gratis</button><button class="chip ${aiMode() === 'key' ? 'active' : ''}" type="button" data-mode="key">🔑 Con mi clave (de pago)</button></div>
+    ${aiMode() === 'free' ? '<p class="small muted">Kotoba prepara las instrucciones y tú las pegas en Claude, ChatGPT o Gemini. No necesitas clave.</p>'
+      : aiReady() ? '<p class="small muted">La IA responde dentro de Kotoba. Cada uso se cobra en tu cuenta de Anthropic.</p>' : needKey()}
+    <h2>🎭 Sin salir de Kotoba</h2>
+    <a class="card unit" href="#/charlas"><div class="num">🎭</div><div><div class="title">Charlas guiadas</div><div class="small muted">Escenas ya escritas, gratis y sin IA: eliges tu respuesta o la dices de memoria.</div></div></a>
     <h2>💬 Conversación (role-play)</h2>
-    <div class="grid grid-2">${scenarios().map(s => `<a class="card unit" href="#/ia/chat/${s.id}"><div class="num">${s.icon}</div><div class="title">${esc(s.title)}</div></a>`).join('')}</div>
+    <div class="grid grid-2">${scenarios().map(s => `<a class="card unit" href="#/ia/chat/${s.id}"><div class="num">${s.icon}</div><div class="title">${esc(s.title)}</div></a>`).join('')}${useFree() ? '<a class="card unit" href="#/ia/chat/libre"><div class="num">✏️</div><div class="title">Inventa tu situación</div></a>' : ''}</div>
     <h2>✍️ Redacción corregida</h2>
     <a class="card unit" href="#/ia/redaccion"><div class="num">✍️</div><div><div class="title">Escribe un texto corto</div><div class="small muted">Te corrige como en una academia: errores, nota y versión natural.</div></div></a>
     <h2>🧑‍🏫 Pregunta al profesor</h2>
     <a class="card unit" href="#/ia/pregunta"><div class="num">❓</div><div><div class="title">Resuelve tus dudas</div><div class="small muted">${state.settings.lang === 'en' ? '“¿Diferencia entre make y do?”, “¿Cómo digo ‘me da igual’?”…' : '“¿Diferencia entre は y が?”, “¿Cómo digo ‘me da igual’?”…'}</div></div></a>
     <h2>🎯 Ejercicios nuevos por unidad</h2>
     <div class="grid grid-2">${units.map(u => `<a class="card unit" href="#/ia/practica/${u.id}"><div class="num">${u.icon}</div><div class="title small">${esc(u.title)}</div></a>`).join('')}</div>`;
+  app().querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { setAiMode(b.dataset.mode); renderAiHome(); }));
 }
 
 function loading(msg) {
@@ -61,7 +68,7 @@ function errorBox(e, back) {
 // ---------- Ejercicios generados ----------
 export async function renderAiPractice(unitId) {
   const u = INDEX.units[`${state.settings.lang}:${unitId}`];
-  if (!aiReady()) { app().innerHTML = needKey(); return; }
+  if (useFree()) return renderFreePractice(unitId);
   loading(`Creando ejercicios nuevos sobre «${u.title}»…`);
   let items;
   try { items = await generateExercises(u, 8); }
@@ -102,7 +109,7 @@ export async function renderAiPractice(unitId) {
 // ---------- Conversación ----------
 export function renderChat(scenarioId) {
   const sc = scenarios().find(s => s.id === scenarioId);
-  if (!aiReady()) { app().innerHTML = needKey(); return; }
+  if (useFree()) return renderFreeChat(scenarioId);
   if (!sc) { location.hash = '#/ia'; return; }
   const ja = state.settings.lang === 'ja';
   const history = [];
@@ -171,7 +178,7 @@ export function renderChat(scenarioId) {
 
 // ---------- Redacción ----------
 export function renderWriting() {
-  if (!aiReady()) { app().innerHTML = needKey(); return; }
+  if (useFree()) return renderFreeWriting(writingPrompts());
   const el = app();
   el.innerHTML = `
     <a href="#/ia" class="small">← IA</a>
@@ -200,7 +207,7 @@ export function renderWriting() {
 
 // ---------- Profesor ----------
 export function renderTeacher() {
-  if (!aiReady()) { app().innerHTML = needKey(); return; }
+  if (useFree()) return renderFreeTeacher();
   const el = app();
   el.innerHTML = `
     <a href="#/ia" class="small">← IA</a>

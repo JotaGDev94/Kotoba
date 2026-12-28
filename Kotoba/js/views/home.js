@@ -43,6 +43,7 @@ export function renderHome() {
         <span class="btn small primary">Empezar</span></a>` : `<div class="card">🎉 ¡Has completado todas las lecciones disponibles! Haz el simulacro de examen o repasa.</div>`}
     <a class="card unit" href="#/repaso"><div class="num">🔁</div><div style="flex:1"><div class="title">Repaso</div><div class="small muted">${st.due ? `${st.due} pendientes ahora` : 'Nada pendiente ahora mismo'} · ${st.total} elementos aprendidos</div></div>${st.due ? '<span class="btn small primary">Repasar</span>' : ''}</a>
     <a class="card unit" href="#/hablar"><div class="num">🎙️</div><div><div class="title">Hablar</div><div class="small muted">Escucha y repite frases en voz alta (shadowing)</div></div></a>
+    <a class="card unit" href="#/charlas"><div class="num">🎭</div><div><div class="title">Charlas guiadas</div><div class="small muted">Conversa dentro de Kotoba, gratis y sin IA</div></div></a>
     <a class="card unit" href="#/ia"><div class="num">✨</div><div><div class="title">Practicar con IA</div><div class="small muted">Conversación, redacciones corregidas y ejercicios nuevos</div></div></a>
     <h2>Últimos 7 días</h2>
     <div class="card"><div style="display:flex;align-items:flex-end;gap:8px;height:110px">
