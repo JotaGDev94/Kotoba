@@ -1,8 +1,10 @@
-// Banco de la prueba de nivel de francés (de momento, A1). Mismo formato que data/en/placement.js.
+// Banco de la prueba de nivel de francés (de momento, de A1 a B1). Mismo formato que data/en/placement.js.
 import { tidy } from './helpers.js';
 import { EMAILS_A1, ARTICLES_A1, DIALOGUES_A1 } from './exam-a1.js';
+import { EMAILS_A2, ARTICLES_A2, DOCS_A2, ANNONCES_A2 } from './exam-a2.js';
+import { ARTICLES_B1, SHORT_B1 } from './exam-b1.js';
 
-const read = r => ({ id: r.id, text: r.text, questions: r.questions.slice(0, 3).map(q => [q.q, ...q.options]) });
+const read = (r, lvl = '') => ({ id: r.id + lvl, text: r.text, questions: r.questions.slice(0, 3).map(q => [q.q, ...q.options]) });
 
 export const PLACEMENT_FR = {
   A1: {
@@ -33,5 +35,68 @@ export const PLACEMENT_FR = {
     ]),
     reading: [read(EMAILS_A1[0]), read(ARTICLES_A1[0]), read(EMAILS_A1[2])],
     listening: DIALOGUES_A1,
+  },
+  A2: {
+    grammar: tidy([
+      ["Quand j'étais petit, je ___ au foot tous les jours.", 'jouais', 'ai joué', 'jouerai', 'joue'],
+      ['Mon frère est plus grand ___ moi.', 'que', 'comme', 'de', 'qui'],
+      ["J'habite ici ___ trois ans.", 'depuis', 'pendant', 'il y a', 'dans'],
+      ['Des pommes ? Oui, j\'___ veux deux.', 'en', 'y', 'les', 'leur'],
+      ['Ma mère ? Je ___ téléphone le dimanche.', 'lui', 'la', 'le', 'leur'],
+      ['C\'est un ami ___ habite à Lyon.', 'qui', 'que', 'où', 'dont'],
+      ['Demain, nous ___ à la plage.', 'irons', 'allions', 'sommes allés', 'iront'],
+      ["Si tu ___ le temps, viens me voir.", 'as', 'auras', 'avais eu', 'aies'],
+      ['Elle s\'___ cassé la jambe.', 'est', 'a', 'ait', 'es'],
+      ['Tu ___ dormir un peu plus, tu es fatigué.', 'devrais', 'devais', 'as dû', 'devrait'],
+      ['Ce restaurant est bon, mais l\'autre est ___.', 'meilleur', 'mieux', 'plus bon', 'le plus'],
+      ['Je ne fume ___ : j\'ai arrêté en 2020.', 'plus', 'encore', 'jamais plus de', 'rien'],
+      ['Le film ? Il dit ___ c\'est très long.', 'que', 'si', 'ce que', 'quoi'],
+    ]),
+    vocab: tidy([
+      ['J\'ai oublié mon ___ de passe.', 'mot', 'nom', 'code', 'numéro'],
+      ['Il faut ___ les déchets pour les recycler.', 'trier', 'gaspiller', 'polluer', 'cuire'],
+      ['On coupe la viande avec un ___.', 'couteau', 'oreiller', 'clou', 'tiroir'],
+      ['Elle a cherché du travail pendant six mois : elle était au ___.', 'chômage', 'stage', 'salaire', 'collège'],
+      ['Ma sœur parle tout le temps, elle est très ___.', 'bavarde', 'timide', 'mince', 'sage'],
+      ['L\'ascenseur est en ___. Prenez l\'escalier.', 'panne', 'retard', 'grève', 'forme'],
+      ['J\'ai attendu une heure dans les ___.', 'embouteillages', 'mensonges', 'étagères', 'soldes'],
+      ['Cette chemise est trop petite, je vais l\'___.', 'échanger', 'emprunter', 'éteindre', 'embaucher'],
+      ['Il a ___ son examen : il a eu 17 sur 20 !', 'réussi', 'raté', 'copié', 'annulé'],
+      ['Ne t\'inquiète pas, ce n\'est pas ___.', 'grave', 'gentil', 'vide', 'propre'],
+    ]),
+    reading: [read(EMAILS_A2[0], '-a2'), read(ARTICLES_A2[0], '-a2'), read(DOCS_A2[2], '-a2')],
+    listening: ANNONCES_A2,
+  },
+  B1: {
+    grammar: tidy([
+      ['Il faut que tu ___ à l\'heure.', 'sois', 'es', 'seras', 'être'],
+      ['Si j\'avais de l\'argent, j\'___ une maison.', 'achèterais', 'achèterai', 'achetais', 'achète'],
+      ['Voilà le livre ___ je t\'ai parlé.', 'dont', 'que', 'qui', 'où'],
+      ['Quand je suis arrivé, le film ___ déjà commencé.', 'avait', 'a', 'était', 'aurait'],
+      ['Le voleur a été arrêté ___ la police.', 'par', 'de', 'pour', 'avec'],
+      ['J\'apprends le français en ___ des films.', 'regardant', 'regarder', 'regarde', 'regardé'],
+      ['Mon livre ? Je ___ ai prêté hier.', 'le lui', 'lui le', 'y le', 'leur'],
+      ['Il m\'a dit qu\'il ___ le lendemain.', 'viendrait', 'viendra', 'vienne', 'est venu'],
+      ['___ il soit tard, je vais sortir.', 'Bien qu\'', 'Même s\'', 'Parce qu\'', 'Puisqu\''],
+      ['Je ne pense pas qu\'elle ___ raison.', 'ait', 'a', 'aura', 'avait eu'],
+      ['Si tu m\'avais prévenu, je ___ venu.', 'serais', 'aurais', 'étais', 'serai'],
+      ['___ me plaît ici, c\'est le calme.', 'Ce qui', 'Ce que', 'Ce dont', 'Qui'],
+      ['Je t\'explique pour que tu ___.', 'comprennes', 'comprends', 'comprendras', 'comprendre'],
+      ['Après ___ dîné, ils sont sortis.', 'avoir', 'être', 'ayant', 'avant'],
+    ]),
+    vocab: tidy([
+      ['Pour ce poste, envoyez votre CV et une lettre de ___.', 'motivation', 'politesse', 'réclamation', 'signature'],
+      ['Il n\'écoute jamais les conseils, il est ___.', 'têtu', 'franc', 'discret', 'fidèle'],
+      ['Le ___ a réparé la fuite dans la salle de bains.', 'plombier', 'juge', 'concierge', 'chirurgien'],
+      ['Je n\'ai plus d\'argent sur mon ___.', 'compte', 'conte', 'chèque', 'prêt'],
+      ['Le médecin m\'a ___ un sirop pour la toux.', 'prescrit', 'avalé', 'guéri', 'opéré'],
+      ['On ne voyait rien à cause du ___.', 'brouillard', 'sentier', 'paysage', 'péage'],
+      ['Elle travaille le samedi pour une association : elle est ___.', 'bénévole', 'fonctionnaire', 'locataire', 'députée'],
+      ['Je me suis ___ compte que j\'avais oublié mes clés.', 'rendu', 'fait', 'mis', 'pris'],
+      ['L\'assassin a été ___ à vingt ans de prison.', 'condamné', 'licencié', 'publié', 'accueilli'],
+      ['Il a eu une ___ parce qu\'il roulait trop vite.', 'amende', 'loi', 'caution', 'preuve'],
+    ]),
+    reading: [read(ARTICLES_B1[0], '-b1'), read(ARTICLES_B1[2], '-b1'), read(ARTICLES_B1[3], '-b1')],
+    listening: SHORT_B1,
   },
 };

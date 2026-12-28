@@ -3,7 +3,8 @@
 //   v palabra | significado | tipo | pronunciación (AFI) | nota      (tipo nm/nf = nombre que empieza por vocal: se añade su género)
 //   g id | título | patrón        e explicación (HTML)        x ejemplo = traducción        r nota «cómo se dice de verdad»
 //   d título | escena             l Personaje: frase = traducción                           R nota del diálogo
-//   s frase = traducción          (piezas separadas por «|»; con * delante, palabra gramatical que se puede preguntar)
+//   s frase = traducción          (piezas separadas por «|»; con * delante, palabra gramatical que se puede preguntar;
+//                                  «*y~en~lui~là» añade sus tres opciones falsas; sin ellas salen de js/french.js)
 
 /** Apóstrofo tipográfico y espacio fijo delante de ? ! : ; como en los textos franceses. */
 export const typo = s => s.replace(/'/g, '’').replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');

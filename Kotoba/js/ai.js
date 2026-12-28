@@ -68,7 +68,7 @@ const PROFILES = {
     rule: 'Usa inglés británico natural y actual (ortografía británica: colour, centre; vocabulario británico: flat, lift, mobile). Si una palabra es distinta en inglés americano, puedes mencionarlo en la explicación. Nada de corchetes ni transcripciones.',
     register: 'registro (formal, neutro o coloquial) y diferencias británico/americano',
     phrase: 'frase inglesa', courtesy: '"Can I get…", "Cheers", "Sorry?", "Lovely"', errors: '"people is", "I have 20 years", omitir el sujeto, "the life is…"' },
-  fr: { name: 'francés', native: 'un francés', teacher: 'profesor nativo de francés de Francia', level: 'A1 (MCER, camino al DELF)',
+  fr: { name: 'francés', native: 'un francés', teacher: 'profesor nativo de francés de Francia', level: 'A1-B1 (MCER, camino al DELF)',
     rule: 'Usa francés de Francia natural y actual, con todos sus acentos. Si algo se dice distinto en Bélgica, Suiza o Quebec, puedes mencionarlo en la explicación. Nada de corchetes ni transcripciones.',
     register: 'registro (tu o vous, formal o coloquial), género y concordancia',
     phrase: 'frase francesa', courtesy: '"Bonjour", "Je vous en prie", "Bonne journée", "Ça marche"', errors: 'olvidar el partitivo, "je suis d\'accord avec toi" frente a calcos, género distinto al español, "j\'ai allé", omitir el sujeto' },

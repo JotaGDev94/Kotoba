@@ -45,8 +45,19 @@ export function frVariants(phrase) {
   // Imperativos («Tournez à gauche.»): lo que cambia es el verbo, que va delante.
   if (/\.$/.test(phrase)) return [[words[0].replace(/(ez|e)$/, 'es'), ...words.slice(1)].join(' ')];
   const w = words.at(-1), head = words.slice(0, -1);
-  const verb = /^(je|tu|il|elle|nous|vous|ils|elles)$/i.test(head[0]) && head.length === 1;
-  const forms = verb
+  // «je parle», «que je prenne», «qu’il aille»
+  const verb = /^(que )?(je|tu|il|elle|nous|vous|ils|elles)$|^qu’(il|elle)s?$/i.test(head.join(' '));
+  const noun = /^(le|la|l’\S+)$/.test(head[0] || w) && w.match(/(ure|ment|tion|age)$/)?.[0];
+  const forms = noun ? sample(['ure', 'ment', 'tion', 'age'].filter(x => x !== noun), 2).map(x => w.slice(0, -noun.length) + x)
+    : head[0] === 'en' && /ant$/.test(w) ? [w.replace(/ant$/, 'er'), w.replace(/ant$/, 'ent')]
+    : /amment$/.test(w) ? [w.replace(/amment$/, 'ament'), w.replace(/amment$/, 'antement')]
+    : /emment$/.test(w) ? [w.replace(/emment$/, 'ement'), w.replace(/emment$/, 'entement')]
+    : /ement$/.test(w) ? [w.replace(/ement$/, 'ment'), w.replace(/ement$/, 'emment')]
+    : /iment$/.test(w) ? [w.replace(/ment$/, 'ement'), w.replace(/ment$/, 'mment')]
+    : !verb && /é$/.test(w) ? [w.slice(0, -1) + 'er', w + 's']
+    : verb && /rai$/.test(w) ? [w.slice(0, -1), w.slice(0, -1) + 's']
+    : verb && /ra$/.test(w) ? [w + 's', w + 'i']
+    : verb
     ? /ez$/.test(w) ? [w.slice(0, -1) + 'r', w.slice(0, -2) + 'és'] : /ent$/.test(w) ? [w.slice(0, -2), w.slice(0, -3) + 'es'] : /ons$/.test(w) ? [w.slice(0, -1), w.slice(0, -1) + 't']
       : /s$/.test(w) ? [w.slice(0, -1), w.slice(0, -1) + 't'] : /e$/.test(w) ? [w + 's', w + 'nt'] : [w + 's', w + 'e']
     : /([ln])\1e$/.test(w) ? [w.slice(0, -2) + 'e', w.slice(0, -2)] : /s$/.test(w) ? [w.slice(0, -1)] : /e$/.test(w) ? [w.slice(0, -1), w + 's'] : [w + 's', w + 't'];

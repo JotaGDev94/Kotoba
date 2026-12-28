@@ -326,7 +326,7 @@ export function sentenceParticle(s) {
   const bi = pick(idxs);
   const correct = s.tokens[bi].t;
   const en = isSpaced(s);
-  const wrongs = en ? functionWrongs(correct, langOf(s)) : sample(PARTICLES.filter(p => p !== correct), 3);
+  const wrongs = s.tokens[bi].w ? sample(s.tokens[bi].w, 3) : en ? functionWrongs(correct, langOf(s)) : sample(PARTICLES.filter(p => p !== correct), 3);
   const { options, correctIndex } = mc(correct, wrongs);
   const gap = en ? '<span class="badge" style="font-size:1.1rem">____</span>' : '<span class="badge" style="font-size:1.1rem">（　）</span>';
   const shown = joinTokens(langOf(s), s.tokens.map((t, i) => i === bi ? gap : ruby(t.t)));

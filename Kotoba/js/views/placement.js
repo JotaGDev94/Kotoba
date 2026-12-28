@@ -151,7 +151,7 @@ function unitQs(S) {
     const [s] = fresh(S, cands, x => x.id, 1);
     if (s) {
       const bi = pick(s.tokens.map((t, k) => t.p && !/^(a|an|the|some|any)$/i.test(t.t) ? k : -1).filter(k => k >= 0));
-      const { options, answer } = mixed([s.tokens[bi].t, ...functionWrongs(s.tokens[bi].t, S.lang)].map(esc));
+      const { options, answer } = mixed([s.tokens[bi].t, ...(s.tokens[bi].w || functionWrongs(s.tokens[bi].t, S.lang))].map(esc));
       qs.push({ g: 1, part: 'Gramática', instr: 'Elige la palabra que falta.', stem: `<div style="font-size:1.25rem">${joinTokens(S.lang, s.tokens.map((t, k) => k === bi ? '<b>______</b>' : esc(t.t)))}</div><div class="small muted">${esc(s.es)}</div>`, options, answer, explain: esc(s.full) });
     }
   }

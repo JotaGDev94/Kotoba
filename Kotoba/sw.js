@@ -1,5 +1,5 @@
 // Service worker: guarda la app para usarla sin conexión (la IA sí necesita internet).
-const CACHE = 'kotoba-v26';
+const CACHE = 'kotoba-v28';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'css/styles.css',
   'js/app.js', 'js/util.js', 'js/store.js', 'js/srs.js', 'js/tts.js', 'js/ai.js', 'js/exercises.js',
@@ -22,7 +22,7 @@ const FILES = [
   'data/en/units-c1-c.js', 'data/en/units-c1-d.js', 'data/en/units-c1-e.js', 'data/en/exam-c1.js', 'data/en/extras.js', 'data/en/phrasal.js', 'data/en/exam-a1.js',
   // Francés
   'js/langs.js', 'js/french.js', 'js/views/french.js', 'js/views/exam-fr.js',
-  'data/fr/helpers.js', 'data/fr/units-a1-a.js', 'data/fr/units-a1-b.js', 'data/fr/units-a1-c.js', 'data/fr/units-a1-d.js', 'data/fr/extras.js', 'data/fr/exam-a1.js', 'data/fr/placement.js', 'data/fr/chats.js',
+  'data/fr/helpers.js', 'data/fr/units-a1-a.js', 'data/fr/units-a1-b.js', 'data/fr/units-a1-c.js', 'data/fr/units-a1-d.js', 'data/fr/units-a2-a.js', 'data/fr/units-a2-b.js', 'data/fr/units-a2-c.js', 'data/fr/units-a2-d.js', 'data/fr/exam-a2.js', 'data/fr/units-b1-a.js', 'data/fr/units-b1-b.js', 'data/fr/units-b1-c.js', 'data/fr/units-b1-d.js', 'data/fr/units-b1-e.js', 'data/fr/exam-b1.js', 'data/fr/extras.js', 'data/fr/exam-a1.js', 'data/fr/placement.js', 'data/fr/chats.js',
   // Prueba de nivel
   'js/views/placement.js', 'js/views/placement-card.js', 'data/ja/placement.js', 'data/en/placement.js',
 ];

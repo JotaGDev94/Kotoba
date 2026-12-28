@@ -15,7 +15,7 @@ const app = () => document.getElementById('app');
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
 const SECTIONS = {
   pronunciacion: { title: 'Pronunciación', icon: '👄', desc: 'u/ou, nasales, la r, letras mudas, liaison, números al oído y dictados' },
-  verbos: { title: 'Conjugación', icon: '🔀', desc: `${VERBS.length} verbos en presente, con participio y auxiliar` },
+  verbos: { title: 'Conjugación', icon: '🔀', desc: `${VERBS.length} verbos: del presente al condicional y el subjuntivo` },
   genero: { title: '¿Le o la?', icon: '⚥', desc: `${GENDER.length} nombres cuyo género despista, con sus trucos` },
   falsos: { title: 'Falsos amigos', icon: '🎭', desc: `${FALSE_FRIENDS.length} palabras que no significan lo que parece` },
   cortesia: { title: 'Cortesía', icon: '🎩', desc: '¿Tu o vous? Y qué responder para sonar natural' },
@@ -25,7 +25,7 @@ const typeItem = o => typeBase({ placeholder: 'Français…', ...o });
 // ---------- Ids de tarjeta ----------
 const slug = s => normEn(s).replace(/ /g, '-');
 const idOf = (kind, s) => `fr:x:${kind}:${slug(s)}`;
-const vbId = v => idOf('vb', v[0]), genId = g => idOf('gen', g[0]), ffId = f => idOf('ff', f[0]), tvId = t => idOf('tv', t[0]), polId = p => idOf('pol', p[0]);
+const vbId = v => idOf('vb', v[0]), genId = g => idOf('gen', g[0]), ffId = f => idOf('ff', f[0]), tnId = v => idOf('tn', v[0]), csId = v => idOf('cs', v[0]), tvId = t => idOf('tv', t[0]), polId = p => idOf('pol', p[0]);
 
 /** Bloque de accesos en la pantalla del curso. */
 export function frenchBlock() {
@@ -55,6 +55,46 @@ function verbExercise(v, kind = pick(['type', 'type', 'mc', 'pp', 'aux'])) {
     return mcItem({ ...base, prompt: `«${esc(inf)}» (${esc(es)}) con <b>${esc(PERSONS[i])}</b>`, main: bigWord(inf), options: [form, ...wrongs], correct: form, say: full });
   }
   return typeItem({ ...base, prompt: `Conjuga «${esc(inf)}» (${esc(es)}) en presente: <b>${esc(PERSONS[i])}</b>…`, main: bigWord(inf), accept: [form, full, ...PERSONS[i].split(' / ').map(p => `${p} ${form}`)], say: full, placeholder: 'forma del verbo…' });
+}
+
+// Imperfecto y futuro (A2), condicional y subjuntivo (B1): se calculan a partir del presente y de la raíz del futuro.
+const FUTURE = { 'être': 'ser', avoir: 'aur', aller: 'ir', faire: 'fer', voir: 'verr', pouvoir: 'pourr', vouloir: 'voudr', devoir: 'devr', savoir: 'saur', venir: 'viendr', devenir: 'deviendr', tenir: 'tiendr', envoyer: 'enverr', courir: 'courr', mourir: 'mourr', recevoir: 'recevr',
+  valoir: 'vaudr', obtenir: 'obtiendr', soutenir: 'soutiendr', maintenir: 'maintiendr', 'prévenir': 'préviendr', 'acquérir': 'acquerr', accueillir: 'accueiller', cueillir: 'cueiller', 'élever': 'élèver', peser: 'pèser', renouveler: 'renouveller',
+  acheter: 'achèter', appeler: 'appeller', jeter: 'jetter', payer: 'paier', essayer: 'essaier', nettoyer: 'nettoier' };
+const futureOf = ([inf]) => { const r = FUTURE[inf] || inf.replace(/e$/, ''); return ['ai', 'as', 'a', 'ons', 'ez', 'ont'].map(e => r + e); };
+function imperfectOf([inf, , forms]) {
+  const r = inf === 'être' ? 'ét' : forms[3].replace(/ons$/, '');
+  // mangeais pero mangions; commençais pero commencions
+  return ['ais', 'ais', 'ait', 'ions', 'iez', 'aient'].map(e => (e[0] === 'i' ? r.replace(/ge$/, 'g').replace(/ç$/, 'c') : r) + e);
+}
+const conditionalOf = v => { const r = futureOf(v)[0].slice(0, -2); return ['ais', 'ais', 'ait', 'ions', 'iez', 'aient'].map(e => r + e); };
+const SUBJUNCTIVE = { 'être': ['sois', 'sois', 'soit', 'soyons', 'soyez', 'soient'], avoir: ['aie', 'aies', 'ait', 'ayons', 'ayez', 'aient'], aller: ['aille', 'ailles', 'aille', 'allions', 'alliez', 'aillent'],
+  vouloir: ['veuille', 'veuilles', 'veuille', 'voulions', 'vouliez', 'veuillent'], valoir: ['vaille', 'vailles', 'vaille', 'valions', 'valiez', 'vaillent'] };
+const SUBJ_ROOT = { faire: 'fass', pouvoir: 'puiss', savoir: 'sach' };
+function subjunctiveOf(v) {
+  const [inf, , forms] = v, root = SUBJ_ROOT[inf];
+  if (SUBJUNCTIVE[inf]) return SUBJUNCTIVE[inf];
+  if (root) return ['e', 'es', 'e', 'ions', 'iez', 'ent'].map(e => root + e);
+  const r = forms[5].replace(/ent$/, ''), imp = imperfectOf(v);
+  return [r + 'e', r + 'es', r + 'e', imp[3], imp[4], forms[5]];
+}
+const TENSES = { imp: ['imperfecto', imperfectOf], fut: ['futuro', futureOf], cond: ['condicional', conditionalOf], subj: ['subjuntivo', subjunctiveOf] };
+const TENSE_SETS = { tn: ['imp', 'fut'], cs: ['cond', 'subj'] };
+/** «que je sois», «qu’il soit»: el subjuntivo se enseña con su que. */
+const withQue = s => /^[ie]/.test(s) ? `qu’${s}` : `que ${s}`;
+const tensePerson = (t, i, form) => t === 'subj' ? withQue(withPerson(i, form)) : withPerson(i, form);
+const tenseForms = (v, t) => TENSES[t][1](v).map((x, i) => tensePerson(t, i, x));
+const tenseLine = (v, t) => tenseForms(v, t).join(' · ');
+const tenseName = t => TENSES[t][0][0].toUpperCase() + TENSES[t][0].slice(1);
+function tenseExercise(v, set = 'tn', tense = pick(TENSE_SETS[set]), kind = pick(['type', 'mc'])) {
+  const [inf, es] = v, [name, fn] = TENSES[tense], forms = fn(v), i = Math.floor(Math.random() * 6), form = forms[i], full = tensePerson(tense, i, form);
+  const base = { cardId: set === 'cs' ? csId(v) : tnId(v), main: bigWord(inf), say: full, answer: `<b>${esc(full)}</b><div class="small" style="margin-top:4px">${TENSE_SETS[set].map(t => `${tenseName(t)}: ${esc(tenseLine(v, t))}`).join('<br>')}</div>` };
+  if (kind === 'mc') {
+    const other = tense === 'cond' ? futureOf(v)[i] : TENSES[TENSE_SETS[set].find(t => t !== tense)][1](v)[i];
+    const wrongs = uniqBy([other, v[2][i], ...shuffle(forms)], x => x).filter(x => x !== form).slice(0, 3);
+    return mcItem({ ...base, prompt: `«${esc(inf)}» (${esc(es)}) en <b>${name}</b> con <b>${esc(PERSONS[i])}</b>`, options: [form, ...wrongs], correct: form });
+  }
+  return typeItem({ ...base, prompt: `Conjuga «${esc(inf)}» (${esc(es)}) en <b>${name}</b>: <b>${esc(PERSONS[i])}</b>…`, accept: [form, full, withPerson(i, form), ...PERSONS[i].split(' / ').map(p => withQue(`${p} ${form}`)), ...PERSONS[i].split(' / ').map(p => `${p} ${form}`)], placeholder: 'forma del verbo…' });
 }
 
 // ---------- Género ----------
@@ -97,17 +137,17 @@ function polExercise(x, kind) {
 // ---------- Tarjetas y repaso mixto ----------
 // kind → [lista, id, ejercicio, posición del nivel, tipo en el repaso mixto]
 const KINDS = {
-  vb: [VERBS, vbId, verbExercise, 5, 'vb'], gen: [GENDER, genId, genderExercise, 4, 'gen'], ff: [FALSE_FRIENDS, ffId, ffExercise, 5, 'ff'],
+  vb: [VERBS, vbId, verbExercise, 5, 'vb'], tn: [VERBS, tnId, v => tenseExercise(v, 'tn'), 'A2', 'vb'], cs: [VERBS, csId, v => tenseExercise(v, 'cs'), 'B1', 'vb'], gen: [GENDER, genId, genderExercise, 4, 'gen'], ff: [FALSE_FRIENDS, ffId, ffExercise, 5, 'ff'],
   tv: [TU_VOUS, tvId, tvExercise, 3, 'pol'], pol: [POLITESSE, polId, polExercise, 5, 'pol'],
 };
-const ALL = Object.entries(KINDS).flatMap(([kind, [list, id, ex, lv, type]]) => list.map(x => ({ kind, x, id: id(x), ex: () => ex(x), level: x[lv], type })));
+const ALL = Object.entries(KINDS).flatMap(([kind, [list, id, ex, lv, type]]) => list.map(x => ({ kind, x, id: id(x), ex: () => ex(x), level: x[lv] || lv, type })));
 const BY_ID = new Map(ALL.map(e => [e.id, e]));
 /** Ejercicio para una tarjeta del repaso (fr:x:…). */
 export const frenchLookup = id => BY_ID.get(id)?.ex() || null;
 registerCardLookup('fr', 'x', frenchLookup);
 /** Elementos de las secciones propias para el repaso mixto: { type, level, id }. */
 export const frenchPools = () => ALL;
-const SECTION_KINDS = { verbos: ['vb'], genero: ['gen'], falsos: ['ff'], cortesia: ['tv', 'pol'] };
+const SECTION_KINDS = { verbos: ['vb', 'tn', 'cs'], genero: ['gen'], falsos: ['ff'], cortesia: ['tv', 'pol'] };
 
 // ---------- Pronunciación ----------
 const LIAISON = { z: '/z/', t: '/t/', n: '/n/', '': 'No se unen' };
@@ -158,7 +198,10 @@ export function renderFrenchSection(section, sub) {
 const header = section => `<a href="#/curso" class="small">← Curso</a><h1>${SECTIONS[section].icon} ${SECTIONS[section].title}</h1>`;
 const seenMark = id => state.cards[id] ? ' <span class="badge ok">✓</span>' : '';
 
+const tenseRow = set => ({ x: v, id }) => `<details class="vocab-item" data-s="${esc(normEs(`${v[0]} ${v[1]}`))}" style="display:block"><summary><b>${esc(v[0])}</b> — ${esc(v[1])}${seenMark(id)}</summary>
+    ${TENSE_SETS[set].map(t => `<div class="row" style="align-items:flex-start;flex-wrap:nowrap;margin-top:8px">${sayBtn(tenseForms(v, t).join(', '))}<div class="small"><b>${tenseName(t)}</b><br>${esc(tenseLine(v, t))}</div></div>`).join('')}</details>`;
 const ROWS = {
+  tn: tenseRow('tn'), cs: tenseRow('cs'),
   vb: ({ x: v, id }) => `<details class="vocab-item" data-s="${esc(normEs(`${v[0]} ${v[1]}`))}" style="display:block"><summary><b>${esc(v[0])}</b> — ${esc(v[1])}${seenMark(id)}</summary>
     <div class="row" style="align-items:flex-start;flex-wrap:nowrap;margin-top:8px">${sayBtn(verbSay(v))}<div><div class="grid grid-2" style="gap:2px 18px">${v[2].map((f, i) => `<div>${i === 0 && vowel(f) ? 'j’' : esc(PERSONS[i]) + ' '}<b>${esc(f)}</b></div>`).join('')}</div>
     <div class="small muted" style="margin-top:6px">Passé composé: ${esc(pastOf(v))}</div></div></div></details>`,
@@ -174,7 +217,7 @@ function renderList(section) {
   const el = app(), lv = sectionLevel(section), list = inLevel(section, lv);
   const rows = kind => list.filter(e => e.kind === kind).map(ROWS[kind]).join('');
   const body = {
-    verbos: () => `${search('Busca: faire, comer…')}<p class="small">Toca un verbo para ver sus formas. En los verbos en <b>-er</b>, <i>je, tu, il</i> e <i>ils</i> suenan igual.</p>${rows('vb')}`,
+    verbos: () => `${search('Busca: faire, comer…')}<p class="small">Toca un verbo para ver sus formas. En los verbos en <b>-er</b>, <i>je, tu, il</i> e <i>ils</i> suenan igual.</p>${rows('vb')}${rows('tn') ? `<h2>Imperfecto y futuro</h2><p class="small">Imperfecto: la forma de <i>nous</i> sin <b>-ons</b> + <b>-ais, -ais, -ait, -ions, -iez, -aient</b>. Futuro: el infinitivo (o una raíz irregular) + <b>-ai, -as, -a, -ons, -ez, -ont</b>.</p>${rows('tn')}` : ''}${rows('cs') ? `<h2>Condicional y subjuntivo</h2><p class="small">Condicional: la raíz del futuro + <b>-ais, -ais, -ait, -ions, -iez, -aient</b>. Subjuntivo: la forma de <i>ils</i> sin <b>-ent</b> + <b>-e, -es, -e, -ent</b>; <i>nous</i> y <i>vous</i>, como el imperfecto.</p>${rows('cs')}` : ''}`,
     genero: () => `${search('Busca: voiture, leche…')}<p class="small">Casi siempre el género coincide con el español; aquí están sobre todo los que <b>no</b>. Las terminaciones ayudan: <b>-tion, -ette, -erie, -ure</b> son femeninas; <b>-age, -ment, -eau</b>, masculinas.</p>${rows('gen')}`,
     falsos: () => `${search('Busca: attendre, gato…')}${rows('ff')}`,
     cortesia: () => `<h2 style="margin-top:0">¿Tu o vous?</h2><p class="small">Con desconocidos adultos, <b>vous</b> siempre es seguro. Entre jóvenes, amigos y familia, <b>tu</b>.</p>${rows('tv')}
@@ -195,7 +238,10 @@ function practice(section) {
   const list = inLevel(section, sectionLevel(section));
   const fresh = list.filter(e => !state.cards[e.id]), old = list.filter(e => state.cards[e.id]);
   // El género y la cortesía son preguntas rápidas: salen mezcladas y no por orden de lista.
-  const news = section === 'verbos' ? fresh.slice(0, 6) : sample(fresh, 6);
+  // En verbos se reparten las novedades entre el presente y los demás tiempos.
+  const vb = fresh.filter(e => e.kind === 'vb'), tn = fresh.filter(e => e.kind !== 'vb');
+  const nVb = Math.min(vb.length, Math.max(3, 6 - tn.length));
+  const news = section === 'verbos' ? [...vb.slice(0, nVb), ...tn.slice(0, 6 - nVb)] : sample(fresh, 6);
   const chosen = [...news, ...sample(old, Math.max(4, 10 - news.length))];
   addCards(chosen.map(e => ({ id: e.id, meta: { type: 'x' } })));
   // Verbos y falsos amigos tienen varias preguntas posibles; el resto, una por elemento.
@@ -227,7 +273,7 @@ function renderPronTopic(id) {
     words: () => sayAll(t.words.map(w => [w])),
     final: () => `<p><b>Suena:</b></p>${sayAll(t.items.filter(x => x[1]).map(x => [x[0]]))}<p><b>Es muda:</b></p>${sayAll(t.items.filter(x => !x[1]).map(x => [x[0]]))}`,
     liaison: () => Object.entries(LIAISON).map(([k, label]) => `<p><b>${label}</b></p>${sayAll(t.items.filter(x => x[1] === k).map(x => [x[0]]))}`).join(''),
-    numbers: () => sayAll([60, 61, 70, 71, 75, 80, 81, 90, 91, 99].map(n => [frNumber(n), `${n} · ${frNumber(n)}`])),
+    numbers: () => sayAll((t.show || [60, 61, 70, 71, 75, 80, 81, 90, 91, 99]).map(n => [frNumber(n), `${n} · ${frNumber(n)}`])),
     dictation: () => `<p class="small muted" style="margin:0">${dictationSentences('fr').length} frases disponibles · 6 por ronda. Pulsa Intro para comprobar.</p>`,
   }[t.kind]();
   el.innerHTML = `<a href="#/frances/pronunciacion" class="small">← Pronunciación</a>

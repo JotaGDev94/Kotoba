@@ -68,6 +68,15 @@ import { FR_A1_A } from './fr/units-a1-a.js';
 import { FR_A1_B } from './fr/units-a1-b.js';
 import { FR_A1_C } from './fr/units-a1-c.js';
 import { FR_A1_D } from './fr/units-a1-d.js';
+import { FR_A2_A } from './fr/units-a2-a.js';
+import { FR_A2_B } from './fr/units-a2-b.js';
+import { FR_A2_C } from './fr/units-a2-c.js';
+import { FR_A2_D } from './fr/units-a2-d.js';
+import { FR_B1_A } from './fr/units-b1-a.js';
+import { FR_B1_B } from './fr/units-b1-b.js';
+import { FR_B1_C } from './fr/units-b1-c.js';
+import { FR_B1_D } from './fr/units-b1-d.js';
+import { FR_B1_E } from './fr/units-b1-e.js';
 
 export const COURSES = {
   ja: {
@@ -103,8 +112,8 @@ export const COURSES = {
     id: 'fr', name: 'Francés', native: 'Français', flag: '🇫🇷', exam: '',
     levels: [
       { id: 'A1', exam: 'DELF', title: 'Principiante', available: true, units: [...FR_A1_A, ...FR_A1_B, ...FR_A1_C, ...FR_A1_D] },
-      { id: 'A2', exam: 'DELF', title: 'Elemental', available: false, units: [] },
-      { id: 'B1', exam: 'DELF', title: 'Intermedio', available: false, units: [] },
+      { id: 'A2', exam: 'DELF', title: 'Elemental', available: true, units: [...FR_A2_A, ...FR_A2_B, ...FR_A2_C, ...FR_A2_D] },
+      { id: 'B1', exam: 'DELF', title: 'Intermedio', available: true, units: [...FR_B1_A, ...FR_B1_B, ...FR_B1_C, ...FR_B1_D, ...FR_B1_E] },
       { id: 'B2', exam: 'DELF', title: 'Intermedio alto', available: false, units: [] },
       { id: 'C1', exam: 'DALF', title: 'Avanzado', available: false, units: [] },
     ],
@@ -133,7 +142,12 @@ for (const [lang, course] of Object.entries(COURSES)) {
       u.vocab.forEach((v, i) => { v.id = `${lang}:v:${u.id}:${i}`; v.unit = u.id; INDEX.vocab[v.id] = v; });
       u.sentences.forEach((s, i) => {
         s.id = `${lang}:s:${u.id}:${i}`; s.unit = u.id;
-        s.tokens = s.jp.split('|').map(t => t.startsWith('*') ? { t: t.slice(1), p: true } : { t, p: false });
+        // «*palabra» se puede preguntar; «*palabra~a~b~c» trae además sus propias opciones falsas (w).
+        s.tokens = s.jp.split('|').map(x => {
+          if (!x.startsWith('*')) return { t: x, p: false };
+          const [t, ...w] = x.slice(1).split('~');
+          return w.length ? { t, p: true, w } : { t, p: true };
+        });
         s.full = joinTokens(lang, s.tokens.map(x => x.t));
         INDEX.sentences[s.id] = s;
       });
